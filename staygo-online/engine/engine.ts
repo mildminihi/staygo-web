@@ -148,8 +148,18 @@ export type GoDir = "left" | "right";
 export function newStaygo(names: string[], rng: () => number, now: number, first = 0): SGState {
   const n = names.length;
   if (n < SG_MIN_PLAYERS || n > SG_MAX_PLAYERS) throw new Error("STAYGO! ต้องมีผู้เล่น 2–5 คน");
-  const deck = shuffle(makeDeck(), rng);
+  let deck = shuffle(makeDeck(), rng);
   const players: SGPlayer[] = names.map(() => ({ hand: deck.splice(0, 4), row: [], skip: false }));
+  // Mulligan: a starting hand that cannot begin the row (no S, no STAYGO wild) is shown,
+  // shuffled back and redealt, so nobody opens the game stuck.
+  const mulligans: number[] = [];
+  players.forEach((p, i) => {
+    for (let tries = 0; tries < MULLIGAN_MAX && !canStartRow(p.hand); tries++) {
+      deck = shuffle(deck.concat(p.hand), rng);
+      p.hand = deck.splice(0, 4);
+      if (tries === 0) mulligans.push(i);
+    }
+  });
   const s: SGState = {
     game: "staygo",
     names: names.slice(),
@@ -172,9 +182,18 @@ export function newStaygo(names: string[], rng: () => number, now: number, first
     endedAt: null,
     version: 0,
   };
+  if (mulligans.length)
+    log(s, now, `${mulligans.map((i) => names[i]).join(", ")} มือแรกไม่มี S จั่วใหม่`);
   log(s, now, `เริ่มเกม! ${names[first]} เล่นก่อน`);
   startTurn(s, now);
   return s;
+}
+
+/** Safety cap on redeals per player. Each redeal misses about 39% of the time, so 50 is never reached in practice. */
+export const MULLIGAN_MAX = 50;
+
+export function canStartRow(hand: Card[]): boolean {
+  return hand.some((c) => c.k === "W" || (c.k === "L" && c.l === LETTERS[0]));
 }
 
 function log(s: { log: LogEntry[] }, now: number, text: string) {

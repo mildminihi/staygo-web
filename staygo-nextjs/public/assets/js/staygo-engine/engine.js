@@ -76,8 +76,19 @@ export function newStaygo(names, rng, now, first = 0) {
     const n = names.length;
     if (n < SG_MIN_PLAYERS || n > SG_MAX_PLAYERS)
         throw new Error("STAYGO! ต้องมีผู้เล่น 2–5 คน");
-    const deck = shuffle(makeDeck(), rng);
+    let deck = shuffle(makeDeck(), rng);
     const players = names.map(() => ({ hand: deck.splice(0, 4), row: [], skip: false }));
+    // Mulligan: a starting hand that cannot begin the row (no S, no STAYGO wild) is shown,
+    // shuffled back and redealt, so nobody opens the game stuck.
+    const mulligans = [];
+    players.forEach((p, i) => {
+        for (let tries = 0; tries < MULLIGAN_MAX && !canStartRow(p.hand); tries++) {
+            deck = shuffle(deck.concat(p.hand), rng);
+            p.hand = deck.splice(0, 4);
+            if (tries === 0)
+                mulligans.push(i);
+        }
+    });
     const s = {
         game: "staygo",
         names: names.slice(),
@@ -100,9 +111,16 @@ export function newStaygo(names, rng, now, first = 0) {
         endedAt: null,
         version: 0,
     };
+    if (mulligans.length)
+        log(s, now, `${mulligans.map((i) => names[i]).join(", ")} มือแรกไม่มี S จั่วใหม่`);
     log(s, now, `เริ่มเกม! ${names[first]} เล่นก่อน`);
     startTurn(s, now);
     return s;
+}
+/** Safety cap on redeals per player. Each redeal misses about 39% of the time, so 50 is never reached in practice. */
+export const MULLIGAN_MAX = 50;
+export function canStartRow(hand) {
+    return hand.some((c) => c.k === "W" || (c.k === "L" && c.l === LETTERS[0]));
 }
 function log(s, now, text) {
     s.log.push({ t: now, text });

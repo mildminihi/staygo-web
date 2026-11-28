@@ -15,6 +15,7 @@ import {
   bustChance,
   DECK_SIZE,
   HAND_LIMIT,
+  canStartRow,
   type SGState,
   type SGAction,
   type LJState,
@@ -130,6 +131,18 @@ function rigged(seed: number, n = 2) {
   const letter = (l: string) => take((c) => c.k === "L" && c.l === l);
   return { s, rng, pool, take, letter, done: () => (s.deck = pool) };
 }
+
+test("STAYGO!: mulligan redeals starting hands with no S or wild", () => {
+  let redealt = 0;
+  for (let seed = 1; seed <= 2000; seed++) {
+    const s = newStaygo(["a", "b", "c", "d", "e"], seededRng(seed), 0);
+    assert.equal(countCards(s), DECK_SIZE);
+    // The first player has already drawn their turn card; check the 4 dealt cards still allow a start.
+    s.players.forEach((p) => assert.ok(canStartRow(p.hand), `seed ${seed}: a hand cannot start the row`));
+    if (s.log.some((e) => e.text.includes("จั่วใหม่"))) redealt++;
+  }
+  assert.ok(redealt > 0, "some deals should need a mulligan");
+});
 
 test("STAYGO!: a full row wins at once, no shout", () => {
   const { s, rng, letter, done } = rigged(3);

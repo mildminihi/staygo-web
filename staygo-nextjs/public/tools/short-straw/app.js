@@ -20,13 +20,14 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Geometry, in "k units" (scaled to the screen by k). C is the point inside the fist the sticks fan from.
-const TIP = 290; // every tip sits this far from C while in the hand
-const LMIN = 150; // shortest stick
-const LLONG = 272; // long stick in classic mode
-const LMAX = 280; // longest stick in ranked mode
+// TIP - LMIN must stay small enough that the shortest stick's bottom is still inside the fist.
+const TIP = 380; // every tip sits this far from C while in the hand
+const LMIN = 240; // shortest stick
+const LLONG = 360; // long stick in classic mode
+const LMAX = 370; // longest stick in ranked mode
 const OUT = 190; // after pulling, each stick's bottom sits this far from C (clear of the fist)
 const LIFT = 10; // a picked stick rises a little
-const STICK_W = 14;
+const STICK_W = 20;
 
 // ---------------------------------------------------------------- settings
 let mode = matchMedia("(pointer: coarse)").matches ? "hold" : "turn";
@@ -118,11 +119,11 @@ function newRound() {
       : Array.from({ length: n }, (_, i) => (i < k ? LMIN : LLONG));
   lens = shuffle(lens);
   const order = lens.map((len, i) => [len, i]).sort((a, b) => a[0] - b[0]);
-  const half = Math.min(40, 6 + 3.8 * (n - 1));
   const colorStart = rnd(COLORS.length);
   sticks = lens.map((len, i) => ({
     len,
-    angle: -half + (2 * half * i) / (n - 1),
+    slot: -1 + (2 * i) / (n - 1), // -1 (left) .. 1 (right); layout turns it into an angle
+    angle: 0,
     rank: order.findIndex(([, j]) => j === i),
     short: order.findIndex(([, j]) => j === i) < k,
     color: mode === "hold" ? (colorStart + i) % COLORS.length : -1,
@@ -147,7 +148,17 @@ function newRound() {
     $("sticks").appendChild(el);
   }
   stage.classList.remove("done", "tense");
-  $("hand").classList.remove("release", "gone");
+  // Bring the hand back with no transition and slide the whole rig (hand + sticks) in together,
+  // so no stick's bottom is ever visible outside the fist.
+  const hand = $("hand");
+  hand.style.transition = "none";
+  hand.classList.remove("release", "gone");
+  hand.getBoundingClientRect(); // flush the jump (SVG has no offsetWidth, so that trick did nothing)
+  hand.style.transition = "";
+  const rig = $("rig");
+  rig.classList.remove("enter");
+  rig.offsetWidth;
+  rig.classList.add("enter");
   $("result").hidden = true;
   $("pull").hidden = true;
   $("count").hidden = true;
@@ -160,7 +171,7 @@ function newRound() {
 function computeGeo() {
   const W = innerWidth;
   const H = innerHeight;
-  const k = Math.min(1.5, Math.max(0.55, Math.min(W / 420, H / 760)));
+  const k = Math.min(1.5, Math.max(0.55, Math.min(W / 380, H / 840)));
   const cx = W / 2;
   const cy = Math.min(H * 0.72, H - 150 * k);
   const n = sticks.length;
@@ -168,12 +179,16 @@ function computeGeo() {
   // after the reveal the sticks stand in a row above the result card (flag labels sit under them)
   const card = $("result").hidden ? 220 : $("result").offsetHeight + 64;
   const baseline = Math.max(H - card - 48 * k, 110 + LMAX * k);
-  return { W, H, k, cx, cy, gap, baseline };
+  // fan as wide as the screen allows, so tips stay on screen and far apart
+  const fit = (Math.asin(Math.min(1, Math.max(0, W / 2 - 34) / (TIP * k))) * 180) / Math.PI;
+  const half = Math.min(40, 6 + 3.8 * (n - 1), fit);
+  return { W, H, k, cx, cy, gap, baseline, half };
 }
 
 function layout(instant) {
   geo = computeGeo();
-  const { k, cx, cy, gap, baseline } = geo;
+  const { k, cx, cy, gap, baseline, half } = geo;
+  for (const s of sticks) s.angle = s.slot * half;
   stage.style.setProperty("--k", k);
   const inHand = phase === "pick" || phase === "countdown" || phase === "pulling";
   stage.style.setProperty("--tagw", (inHand ? 110 * k : Math.max(36, gap - 4)) + "px");
@@ -208,6 +223,8 @@ function layout(instant) {
   });
 }
 addEventListener("resize", () => !stage.hidden && layout(true));
+// drop the class once the slide-in ends, or the shake animation ending would replay it
+$("rig").addEventListener("animationend", (e) => e.animationName === "ss-enter" && $("rig").classList.remove("enter"));
 
 // Which stick is under this point? Uses the angle from C, so fanned sticks never steal each other's taps.
 function stickAt(px, py) {

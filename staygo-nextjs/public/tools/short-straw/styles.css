@@ -40,6 +40,12 @@
   inset: 0;
   transform-origin: var(--cx, 50%) var(--cy, 80%);
 }
+.ss-rig.enter {
+  animation: ss-enter 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes ss-enter {
+  from { transform: translateY(70vh); }
+}
 .ss-stage.tense .ss-rig {
   animation: ss-shake 0.11s linear infinite alternate;
 }

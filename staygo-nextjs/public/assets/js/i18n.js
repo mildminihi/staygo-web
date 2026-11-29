@@ -293,6 +293,7 @@
   // ---------------------------------------------------------------- site-wide phrases
   var MONTHS = { "ม.ค.": "Jan", "ก.พ.": "Feb", "มี.ค.": "Mar", "เม.ย.": "Apr", "พ.ค.": "May", "มิ.ย.": "Jun", "ก.ค.": "Jul", "ส.ค.": "Aug", "ก.ย.": "Sep", "ต.ค.": "Oct", "พ.ย.": "Nov", "ธ.ค.": "Dec" };
   API.addPatterns([
+    [/^ทอยได้ (\d)! ลองไปที่$/, "You rolled a $1! Try"],
     // "12 ม.ค. 2569" -> "12 Jan 2026"
     [/^(\d{1,2}) (ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.) (\d{4})$/, function (_, d, m, y) { return d + " " + MONTHS[m] + " " + (+y - 543); }],
     [/^ลงเมื่อ (\d{1,2}) (\S+) (\d{4})$/, function (_, d, m, y) { return "Posted " + d + " " + (MONTHS[m] || m) + " " + (+y - 543); }],
@@ -625,6 +626,21 @@
     "ดูคลิป & วิธีเล่น": "Watch & learn to play",
     "ติดตามช่อง": "Subscribe",
     "ดู STAYGO เล่น": "Watch STAYGO play",
+
+    // 404 page
+    "ทอยได้หน้า 0 – ไม่พบหน้านี้ | STAYGO": "Rolled a 0 – page not found | STAYGO",
+    "ทอยได้หน้า 0…": "Rolled a 0…",
+    "หลงทางไม่เป็นไร": "Lost? No problem",
+    "ลูกเต๋าไม่มีหน้า 0 หน้านี้ก็ไม่มีอยู่จริงเหมือนกัน": "Dice don't have a 0, and this page doesn't exist either",
+    "ลิงก์อาจพิมพ์ผิด หรือหน้านี้ย้ายไปแล้ว": "The link may have a typo, or the page has moved",
+    "ทอยลูกเต๋า ให้ดวงพาไปเล่นอะไรสักอย่าง": "Roll the die and let luck pick something to play",
+    "กำลังทอย…": "Rolling…",
+    "ทอยหาทางไปต่อ": "Roll for a way out",
+    "ทอยใหม่": "Roll again",
+    "🏠 กลับหน้าแรก": "🏠 Home",
+    "🔧 เครื่องมือทั้งหมด": "🔧 All tools",
+    "ระหว่างหลงทาง ดูคลิปล่าสุดของ STAYGO": "While you're here, watch STAYGO's latest video",
+    "ทอยลูกเต๋า": "Roll the die",
   });
 
   // ---------------------------------------------------------------- boot

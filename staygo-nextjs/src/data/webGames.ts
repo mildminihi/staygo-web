@@ -67,6 +67,16 @@ export const WEB_GAMES: WebGame[] = [
     cover: { images: ['/assets/image/lunjua-cover-1.webp', '/assets/image/lunjua-cover-2.webp'] },
   },
   {
+    href: '/games/player-type/',
+    category: 'solo',
+    title: 'ในวงบอร์ดเกม คุณคือสายไหน?',
+    meta: '1 Player • แบบทดสอบ',
+    short: 'ตอบ 10 ข้อ รู้เลยว่าคุณคือสายไหนใน 8 สาย',
+    description: 'แบบทดสอบ 10 ข้อ ดูว่าเวลาอยู่ในวงบอร์ดเกมคุณคือสายแทงข้างหลัง สายคิดนาน สายดวงล้วน หรือสายไหน พร้อมคู่หู คู่กัด และรูปผลลัพธ์ไว้แชร์ลง Story',
+    cover: { images: ['/assets/image/player-type-cover-1.webp', '/assets/image/player-type-cover-2.webp'] },
+    cta: 'ทำแบบทดสอบ',
+  },
+  {
     href: '/games/flipped/',
     category: 'solo',
     title: 'FLIPPED: พินบอลกลับด้าน',

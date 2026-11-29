@@ -58,6 +58,15 @@
     'short-straw': ['sitting-ducks', 'get-bit', 'perudo'],
     'time-bomb': ['bomb-busters', 'hot-streak', 'name-it'],
     'spin-bottle': ['black-stories', 'love-letter', 'forbidden-word'],
+    // คุณเป็นสายบอร์ดเกมแบบไหน? (one list per result type)
+    'player-type-stab': ['get-bit', 'sitting-ducks', 'uno-show-em-no-mercy'],
+    'player-type-bluff': ['perudo', 'love-letter'],
+    'player-type-think': ['codenames', 'black-stories'],
+    'player-type-rule': ['antidote', 'quest-master-new-era'],
+    'player-type-luck': ['hot-streak', 'jinxo'],
+    'player-type-coach': ['bomb-busters', 'ito', 'marvel-united-spiderman'],
+    'player-type-hype': ['name-it', 'art-frenzy', 'forbidden-word'],
+    'player-type-win': ['here-to-slay', 'trophies'],
   };
 
   var CSS =

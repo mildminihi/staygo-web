@@ -107,6 +107,175 @@
   });
   $('shuffleClues').addEventListener('change', (e) => { data.shuffle = e.target.checked; save(); });
 
+  // ---------- AI: copy a prompt, paste the reply back ----------
+  const clampInt = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  function aiPrompt() {
+    const en = window.STAYGO_I18N?.lang === 'en';
+    const topic = $('aiTopic').value.trim() || (en ? '[your topic]' : '[ใส่หัวข้อ]');
+    const n = clampInt($('aiRounds').value, 1, 50, 10);
+    const k = clampInt($('aiClues').value, 1, 12, 5);
+    const example = JSON.stringify([
+      en
+        ? { q: 'What animal is this?', answer: 'Elephant', clues: ['Is a mammal', 'Is very big', 'Has tusks'] }
+        : { q: 'สัตว์ชนิดนี้คืออะไร?', answer: 'ช้าง', clues: ['เป็นสัตว์เลี้ยงลูกด้วยนม', 'ตัวใหญ่มาก', 'มีงา'] },
+    ], null, 2);
+    return en
+      ? `Create questions for a "guess from clues" party game.
+Topic: ${topic}
+Make ${n} rounds. Each round has a hidden answer and ${k} clues that players reveal one at a time.
+
+Rules:
+- Order clues from vaguest to most obvious; the first clue should be hard, the last one nearly gives it away
+- Never put the answer itself in a clue
+- Each clue is short (under 120 characters), the question under 80, the answer under 60
+- Answers should be well known and not repeat
+
+Reply with only a JSON array in a code block, no other text, in this shape:
+${example}`
+      : `ช่วยคิดโจทย์เกม "ทายจากคุณสมบัติ" (เปิดป้ายใบ้ทีละข้อให้ผู้เล่นทาย)
+หัวข้อ: ${topic}
+ขอ ${n} ข้อ แต่ละข้อมีคำเฉลย 1 คำ และคุณสมบัติ (ป้ายใบ้) ${k} ข้อ
+
+กติกา:
+- เรียงคุณสมบัติจากกว้างไปเจาะจง ข้อแรกทายยาก ข้อสุดท้ายเกือบเฉลย
+- ห้ามมีคำเฉลยอยู่ในคุณสมบัติ
+- คุณสมบัติแต่ละข้อสั้น ไม่เกิน 120 ตัวอักษร โจทย์ไม่เกิน 80 คำเฉลยไม่เกิน 60
+- คำเฉลยควรเป็นสิ่งที่คนส่วนใหญ่รู้จัก และไม่ซ้ำกัน
+
+ตอบเป็น JSON array ใน code block อย่างเดียว ไม่ต้องมีข้อความอื่น ตามรูปแบบนี้:
+${example}`;
+  }
+  function aiNote(msg, err, warn) {
+    const el = $('aiNote');
+    el.hidden = !msg;
+    el.textContent = msg;
+    el.classList.toggle('err', !!err);
+    if (warn) { // its own element so the language switch translates each line separately
+      const w = document.createElement('span');
+      w.className = 'cr-warn';
+      w.textContent = warn;
+      el.append(document.createElement('br'), w);
+    }
+  }
+  $('aiCopy').addEventListener('click', async () => {
+    const text = aiPrompt();
+    const btn = $('aiCopy');
+    try {
+      await navigator.clipboard.writeText(text);
+      sfx('sparkle');
+      btn.textContent = '✅ คัดลอกแล้ว ไปวางใน AI ได้เลย';
+      setTimeout(() => { btn.textContent = '📋 คัดลอกคำสั่งสำหรับ AI'; }, 2000);
+    } catch {
+      prompt('คัดลอกข้อความนี้', text); // clipboard is blocked in some in-app browsers
+    }
+  });
+
+  const pick = (o, keys) => { for (const key of keys) if (o[key] != null) return o[key]; return ''; };
+  const cut = (s, n) => String(s ?? '').trim().slice(0, n);
+  function normRound(o) {
+    if (!o || typeof o !== 'object') return null;
+    let clues = pick(o, ['clues', 'hints', 'traits', 'คุณสมบัติ', 'ใบ้']);
+    if (typeof clues === 'string') clues = clues.split(/\n|\s*[,;|]\s*/);
+    if (!Array.isArray(clues)) clues = [];
+    const r = {
+      q: cut(pick(o, ['q', 'question', 'prompt', 'โจทย์']), 80),
+      answer: cut(pick(o, ['answer', 'a', 'solution', 'เฉลย', 'คำเฉลย']), 60),
+      clues: clues.map((c) => cut(c, 120)).filter(Boolean),
+    };
+    return r.answer && r.clues.length ? r : null;
+  }
+  // the balanced [...] or {...} that starts at i, skipping brackets inside strings.
+  // '' = the text ended before it closed (a cut-off reply), null = brackets don't match
+  function balancedAt(s, i) {
+    const stack = [];
+    let str = false;
+    for (let j = i; j < s.length; j++) {
+      const ch = s[j];
+      if (str) { if (ch === '\\') j++; else if (ch === '"') str = false; continue; }
+      if (ch === '"') str = true;
+      else if (ch === '[' || ch === '{') stack.push(ch === '[' ? ']' : '}');
+      else if (ch === ']' || ch === '}') { if (stack.pop() !== ch) return null; if (!stack.length) return s.slice(i, j + 1); }
+    }
+    return '';
+  }
+  // try every JSON value in the reply (chat text around it may hold brackets too) and keep the one with the most rounds.
+  // Loose objects are gathered too, so a reply cut off mid-array still gives back every round that was finished.
+  function parseJSON(text) {
+    const s = text.replace(/```[a-z]*/gi, '\n');
+    const lists = [];
+    const loose = [];
+    let cut = false;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] !== '[' && s[i] !== '{') continue;
+      const chunk = balancedAt(s, i);
+      if (chunk === '') cut = true;
+      if (!chunk) continue;
+      let v;
+      try { v = JSON.parse(chunk); } catch { continue; }
+      if (!Array.isArray(v) && Array.isArray(v?.rounds ?? v?.questions)) v = v.rounds ?? v.questions;
+      if (Array.isArray(v)) lists.push(v.filter((o) => o && typeof o === 'object' && !Array.isArray(o)));
+      else if (v && typeof v === 'object') loose.push(v);
+      i += chunk.length - 1; // anything nested inside holds no more rounds than this
+    }
+    const items = [loose, ...lists].reduce((a, b) => (b.length > a.length ? b : a), []);
+    if (!items.length) return null;
+    return { items, rounds: items.map(normRound).filter(Boolean), cut: cut && items === loose };
+  }
+  // fallback for plain-text replies: "โจทย์: …" / "เฉลย: …" / "- clue" lines, rounds split by a new question or a blank line
+  function parseText(text) {
+    const out = [];
+    let cur = null;
+    const flush = () => { const r = cur && normRound(cur); if (r) out.push(r); cur = null; };
+    const get = () => (cur ||= { q: '', answer: '', clues: [] });
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.replace(/\*\*/g, '').trim();
+      if (!line || /^-{3,}$/.test(line)) { if (cur?.answer && cur.clues.length) flush(); continue; }
+      let m;
+      if ((m = line.match(/^(?:ข้อ\s*\d+\s*[:.)-]?\s*)?(?:โจทย์|question|q)\s*[:：]\s*(.*)$/i))) { if (cur?.q || cur?.answer || cur?.clues.length) flush(); get().q = m[1]; }
+      else if ((m = line.match(/^(?:คำ)?(?:เฉลย|answer|a)\s*[:：]\s*(.*)$/i))) { if (cur?.answer && cur.clues.length) flush(); get().answer = m[1]; }
+      else if ((m = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/))) get().clues.push(m[1]);
+      else if (/^(?:คุณสมบัติ|ป้ายใบ้|clues?|hints?)\s*[:：]?\s*$/i.test(line)) continue;
+    }
+    flush();
+    return out;
+  }
+  let armTimer = 0;
+  const REPLACE_LABEL = '⬇️ นำเข้า (แทนที่โจทย์เดิม)';
+  function disarmReplace() {
+    clearTimeout(armTimer);
+    $('aiReplace').classList.remove('armed');
+    $('aiReplace').textContent = REPLACE_LABEL;
+  }
+  function importAI(append) {
+    const text = $('aiPaste').value;
+    if (!text.trim()) { disarmReplace(); aiNote('วางคำตอบจาก AI ก่อน แล้วค่อยกดนำเข้า', true); sfx('notify'); return; }
+    const parsed = parseJSON(text);
+    const rounds = parsed?.rounds.length ? parsed.rounds : parseText(text);
+    const skipped = parsed?.rounds.length ? parsed.items.length - rounds.length : 0;
+    if (!rounds.length) { disarmReplace(); aiNote('อ่านคำตอบไม่ออก ลองให้ AI ตอบเป็น JSON ตามคำสั่งอีกครั้ง', true); sfx('notify'); return; }
+    const empty = data.rounds.every((r) => !r.q.trim() && !r.answer.trim() && !r.clues.some((c) => c.trim()));
+    // replacing filled rounds needs a second tap, same as deleting a round
+    const btn = $('aiReplace');
+    if (!append && !empty && !btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn.textContent = `กดอีกครั้งเพื่อแทนที่ ${data.rounds.length} ข้อเดิมด้วย ${rounds.length} ข้อใหม่`;
+      sfx('notify');
+      clearTimeout(armTimer);
+      armTimer = setTimeout(disarmReplace, 4000);
+      return;
+    }
+    disarmReplace();
+    data.rounds = append && !empty ? data.rounds.concat(rounds) : rounds;
+    save(); sfx('sparkle'); renderEditor();
+    $('aiPaste').value = '';
+    aiNote((skipped ? `นำเข้าแล้ว ${rounds.length} ข้อ (ข้าม ${skipped} ข้อที่ไม่มีคำเฉลยหรือคุณสมบัติ)` : `นำเข้าแล้ว ${rounds.length} ข้อ`)
+, false, parsed?.cut ? 'คำตอบที่วางขาดตอนท้าย ข้อสุดท้ายที่ไม่ครบเลยไม่ได้นำเข้า ถ้าอยากได้ครบ ให้ AI ทำต่อหรือคัดลอกคำตอบให้ครบ' : '');
+  }
+  // editing the pasted text cancels a pending replace, so the second tap always imports what is in the box
+  $('aiPaste').addEventListener('input', disarmReplace);
+  $('aiReplace').addEventListener('click', () => importAI(false));
+  $('aiAppend').addEventListener('click', () => importAI(true));
+
   // ---------- play ----------
   let game = null; // { rounds, idx, opened:Set, revealed }
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

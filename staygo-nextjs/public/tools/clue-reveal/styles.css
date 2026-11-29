@@ -130,3 +130,17 @@
 .cr-card { display: grid; }
 .cr-size { visibility: hidden; display: block; padding: 34px 16px 18px; }
 .cr-back { padding: 34px 16px 18px; }
+
+/* AI prompt / import */
+.cr-ai summary { cursor: pointer; }
+.cr-aibody { margin-top: 12px; }
+.cr-aiopts { display: grid; grid-template-columns: 1fr 110px 130px; gap: 10px; align-items: end; }
+.cr-aiopts label { display: block; }
+.cr-aiopts input { width: 100%; }
+#aiPaste { width: 100%; min-height: 120px; resize: vertical; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+#aiNote.err { color: var(--sg-red); }
+@media (max-width: 560px) {
+  .cr-aiopts { grid-template-columns: 1fr 1fr; }
+  .cr-aitopic { grid-column: 1 / -1; }
+}
+#aiNote .cr-warn { color: #b45309; }

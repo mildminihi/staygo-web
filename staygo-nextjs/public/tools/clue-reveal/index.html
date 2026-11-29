@@ -101,6 +101,25 @@
           <button id="addRound" class="sg-btn">＋ เพิ่มข้อ</button>
           <button id="sample" class="sg-btn">✨ ใส่ตัวอย่าง</button>
         </div>
+        <details class="sg-panel cr-ai" id="aiPanel">
+          <summary><b>🤖 ให้ AI ช่วยคิดโจทย์</b></summary>
+          <div class="tl-stack cr-aibody">
+            <p class="tl-hint" style="margin:0">1. ใส่หัวข้อ แล้วกดคัดลอกคำสั่ง ไปวางใน ChatGPT, Gemini หรือ Claude</p>
+            <div class="cr-aiopts">
+              <label class="cr-aitopic"><span class="tl-label">หัวข้อ</span><input class="sg-input" id="aiTopic" maxlength="80" placeholder="เช่น ตัวการ์ตูนดิสนีย์" /></label>
+              <label><span class="tl-label">จำนวนข้อ</span><input class="sg-input" id="aiRounds" type="number" min="1" max="50" value="10" inputmode="numeric" /></label>
+              <label><span class="tl-label">คุณสมบัติต่อข้อ</span><input class="sg-input" id="aiClues" type="number" min="1" max="12" value="5" inputmode="numeric" /></label>
+            </div>
+            <button id="aiCopy" class="sg-btn blue block">📋 คัดลอกคำสั่งสำหรับ AI</button>
+            <p class="tl-hint" style="margin:0">2. คัดลอกคำตอบของ AI ทั้งหมดมาวางตรงนี้ แล้วกดนำเข้า</p>
+            <textarea class="sg-input" id="aiPaste" rows="6" placeholder="วางคำตอบจาก AI ที่นี่"></textarea>
+            <div class="tl-row">
+              <button id="aiReplace" class="sg-btn yellow">⬇️ นำเข้า (แทนที่โจทย์เดิม)</button>
+              <button id="aiAppend" class="sg-btn">＋ นำเข้าต่อท้าย</button>
+            </div>
+            <p id="aiNote" class="tl-hint" style="margin:0" hidden></p>
+          </div>
+        </details>
         <label class="cr-check"><input type="checkbox" id="shuffleClues" /> สลับลำดับป้ายคุณสมบัติตอนเริ่มเกม</label>
         <button id="startBtn" class="sg-btn blue block cr-big">เริ่มเกม ▶</button>
         <p id="startNote" class="tl-hint" style="text-align:center;margin:0"></p>

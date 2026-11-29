@@ -1,0 +1,325 @@
+.ss-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.ss-stepper .sg-btn {
+  width: 44px;
+  padding: 0;
+  font-size: 20px;
+  flex: 0 0 auto;
+}
+.ss-stepper b {
+  font-size: 24px;
+  min-width: 28px;
+  text-align: center;
+}
+.ss-stepper.locked .sg-btn {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ stage */
+.ss-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: radial-gradient(ellipse at 50% 35%, #2f4256 0%, var(--sg-ink, #17202b) 70%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  font-family: var(--sg-font-th);
+}
+.ss-stage[hidden] {
+  display: none;
+}
+.ss-rig {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--cx, 50%) var(--cy, 80%);
+}
+.ss-stage.tense .ss-rig {
+  animation: ss-shake 0.11s linear infinite alternate;
+}
+@keyframes ss-shake {
+  from { transform: rotate(-0.7deg) translateX(-1px); }
+  to { transform: rotate(0.7deg) translateX(1px); }
+}
+
+/* sticks: positioned by JS with translate(C) rotate(a) translateY(s), pivot at the bottom */
+.ss-stick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) * -1) 0 0 calc(var(--w) / -2);
+  transform-origin: 50% 100%;
+  border-radius: calc(var(--w) / 2);
+  background: linear-gradient(90deg, #b07a3e 0%, #f1d29a 40%, #e4bb7d 62%, #a8733a 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: transform 0.25s ease-out, opacity 0.4s, filter 0.4s;
+}
+.ss-band {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 0;
+  height: calc(var(--w) * 1.7);
+  border-radius: calc(var(--w) / 2) calc(var(--w) / 2) 3px 3px;
+  background: var(--c);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.ss-stick.colored .ss-band,
+.ss-stick.held .ss-band,
+.ss-stick.claimed .ss-band {
+  opacity: 1;
+}
+/* finger blob on a held stick (hold mode) */
+.ss-dot {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--k) * 58px);
+  height: calc(var(--k) * 58px);
+  margin: calc(var(--k) * -24px) 0 0 calc(var(--k) * -29px);
+  border-radius: 50%;
+  background: var(--c);
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 40%, transparent);
+  opacity: 0;
+  transform: scale(0.3);
+  transition: opacity 0.15s, transform 0.2s;
+}
+.ss-stick.held .ss-dot {
+  opacity: 0.92;
+  transform: scale(1);
+}
+.ss-tag {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: var(--tagw, 90px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--c);
+  color: #fff;
+  font-size: calc(var(--k) * 15px);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  border: 2px solid #fff;
+}
+.ss-tag:empty {
+  display: none;
+}
+.ss-flag {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: calc(var(--k) * 16px);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ss-stage.done .ss-flag {
+  opacity: 1;
+}
+.ss-stick.short .ss-flag {
+  color: #ff6b6b;
+  font-size: calc(var(--k) * 20px);
+}
+.ss-stage.done .ss-stick.short {
+  animation: ss-glow 0.7s ease-in-out infinite alternate;
+}
+@keyframes ss-glow {
+  from { box-shadow: 0 0 0 3px #fff, 0 0 12px 4px #ff3b3b; }
+  to { box-shadow: 0 0 0 3px #fff, 0 0 30px 12px #ff3b3b; }
+}
+.ss-stage.done .ss-stick.long {
+  filter: saturate(0.6) brightness(0.75);
+}
+
+/* the fist covers the bottoms of every stick */
+.ss-hand {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.8, 0.4);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+}
+.ss-hand .arm,
+.ss-hand .palm,
+.ss-hand .finger,
+.ss-hand .thumb {
+  fill: #f2c49b;
+  stroke: #b97c50;
+  stroke-width: 4;
+}
+.ss-hand .palm {
+  fill: #e9b78c;
+}
+.ss-hand .thumb {
+  fill: #f6cda7;
+}
+.ss-hand .nail {
+  fill: none;
+  stroke: #b97c50;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+.ss-hand.release {
+  transform: translateY(calc(var(--k) * 14px)) scale(1.03);
+  transition-duration: 0.15s;
+}
+.ss-hand.gone {
+  transform: translateY(110vh);
+}
+
+/* ------------------------------------------------------------------ overlay text & buttons */
+.ss-msg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+  color: #fff;
+  font-size: clamp(18px, 4.6vw, 28px);
+  font-weight: 500;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.ss-msg b {
+  color: var(--c, var(--sg-yellow));
+}
+.ss-count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24%;
+  text-align: center;
+  font-family: "Kanit", var(--sg-font-th);
+  font-weight: 800;
+  font-size: clamp(72px, 22vw, 140px);
+  line-height: 1;
+  color: var(--sg-yellow, #ffc21a);
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.ss-count.pop {
+  animation: ss-pop 0.45s ease-out;
+}
+@keyframes ss-pop {
+  from { transform: scale(1.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.ss-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: transparent;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+}
+.ss-pull {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 8px);
+  transform: translateX(-50%);
+  font-size: 22px;
+  padding: 14px 28px;
+  white-space: nowrap;
+  animation: ss-bounce 0.8s ease-in-out infinite alternate;
+}
+@keyframes ss-bounce {
+  to { transform: translateX(-50%) translateY(-6px); }
+}
+.ss-undo {
+  position: absolute;
+  right: 12px;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 4px);
+}
+.ss-result {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 50px); /* clear of the sound toggle */
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 24px));
+  background: #fff;
+  color: var(--sg-ink);
+  border: 3px solid var(--sg-ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--sg-ink);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  animation: ss-up 0.35s ease-out;
+}
+.ss-result[hidden] {
+  display: none;
+}
+@keyframes ss-up {
+  from { transform: translate(-50%, 30px); opacity: 0; }
+}
+.ss-result-text {
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: center;
+}
+.ss-result-text .big {
+  font-size: 24px;
+  font-weight: 600;
+}
+.ss-result-text ol {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 15px;
+}
+.ss-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ss-chip i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c);
+  border: 2px solid var(--sg-ink);
+  display: inline-block;
+}
+.ss-result .tl-row > .sg-btn {
+  flex: 1 1 120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-stage.tense .ss-rig,
+  .ss-pull,
+  .ss-stage.done .ss-stick.short,
+  .ss-count.pop {
+    animation: none;
+  }
+}

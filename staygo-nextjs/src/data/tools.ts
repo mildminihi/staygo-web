@@ -73,6 +73,14 @@ export const TOOLS: Tool[] = [
     description: 'ทุกคนวางนิ้วบนจอ สุ่มคนเริ่มเกม สุ่มหลายคน หรือแบ่งทีม',
   },
   {
+    href: '/tools/short-straw/',
+    category: 'party',
+    icon: '🥢',
+    label: 'จับไม้สั้นไม้ยาว',
+    description: 'ไม้โผล่จากกำมือยาวเท่ากัน ทุกคนจับไม้ของตัวเองบนมือถือแล้วดึงพร้อมกัน หรือผลัดกันเลือกบนคอม ใครได้ไม้สั้นโดน',
+    isNew: true,
+  },
+  {
     href: '/tools/secret-roles/',
     category: 'party',
     icon: '🎭',

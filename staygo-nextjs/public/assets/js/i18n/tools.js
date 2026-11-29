@@ -43,6 +43,11 @@
     // bingo
     [re("ครบ (\\d+) แถว"), function (_, n) { return n == 1 ? "1 line" : n + " lines"; }],
     [re("ออกแล้ว (\\d+)/75"), "Called $1/75"],
+    // short straw
+    [re("ไม้สี(.+)"), function (_, c) { return (COLORS[c] || c) + " stick"; }],
+    [re("แต่ละคนแตะไม้ของตัวเองค้างไว้ \\((\\d+) คน\\)"), "Everyone hold your own stick ($1 players)"],
+    [re("จับไว้แล้ว (\\d+)/(\\d+) · ห้ามปล่อยนะ!"), "$1/$2 holding · don't let go!"],
+    [re("(\\d+) สั้น!"), "$1 short!"],
     // finger picker
     [re("ต้องมีอย่างน้อย (\\d+) นิ้ว \\(ตอนนี้ (\\d+)\\)"), "Need at least $1 fingers (now $2)"],
     // table seating
@@ -346,6 +351,38 @@
     "จำนวนคนที่สุ่ม": "People to pick",
     "แตะจอเพื่อสุ่มใหม่": "Tap the screen to pick again",
     "ค้างไว้…": "Hold…",
+
+    // short straw
+    "จับไม้สั้นไม้ยาว - สุ่มใครโดน ใครเริ่มก่อน | STAYGO": "Draw Straws - pick who's it or who goes first | STAYGO",
+    "🥢 จับไม้สั้นไม้ยาว": "🥢 Draw Straws",
+    "ไม้ทุกอันโผล่จากกำมือยาวเท่ากัน ทุกคนเลือกไม้ของตัวเอง แล้วดึงออกพร้อมกัน ใครได้ไม้สั้นโดน!": "Every stick pokes out of the fist the same length. Everyone picks one, then you all pull at once. Short stick loses!",
+    "เล่นแบบไหน": "How to play",
+    "🤚 จับพร้อมกัน": "🤚 Hold together",
+    "ทุกคนแตะไม้ของตัวเองค้างไว้บนจอเดียวกัน ครบแล้วดึงพร้อมกัน (มือถือ / แท็บเล็ต)": "Everyone keeps a finger on their own stick on one screen, then all pull at once (phone / tablet)",
+    "👉 ผลัดกันเลือก": "👉 Take turns",
+    "ทีละคนคลิกเลือกไม้ แล้วเปิดพร้อมกันทีเดียว (คอม / จอใหญ่)": "Each player clicks a stick in turn, then all are revealed together (computer / big screen)",
+    "ชื่อผู้เล่น (บรรทัดละคน ไม่ใส่ก็ได้)": "Player names (one per line, optional)",
+    "จำนวนคน": "Players",
+    "ไม้สั้นกี่อัน": "Short sticks",
+    "ความยาวไม้": "Stick lengths",
+    "คลาสสิก": "Classic",
+    "ไม้ยาวเท่ากันหมด มีแค่อันสั้น": "All long sticks are equal, plus the short one(s)",
+    "ยาวไม่เท่ากันทุกอัน": "All different lengths",
+    "ได้ลำดับด้วย ใช้จัดคิวเริ่มเกมได้": "Also gives an order, handy for turn order",
+    "ไม้ยาวเท่าไหร่สุ่มไว้ตั้งแต่ก่อนเลือก ไม่มีใครรู้จนกว่าจะดึงออกมา · บนคอมเลือกแบบ \"จับพร้อมกัน\" ก็ได้ คลิกไม้เพื่อจับแทนนิ้ว": "Lengths are shuffled before anyone picks, and nobody knows until the pull · on a computer you can still use \"Hold together\": click a stick to hold it",
+    "↩ ย้อน": "↩ Undo",
+    "🤚 ดึงพร้อมกัน!": "🤚 Pull together!",
+    "⚙️ ตั้งค่า": "⚙️ Settings",
+    "แตะเลือกไม้ 1 อัน": "Tap one stick",
+    "ตาของ": "Your turn,",
+    "ทุกคนเลือกแล้ว! ดึงพร้อมกันเลย": "Everyone has picked! Pull together",
+    "ทุกคนจับครบแล้ว ห้ามปล่อย!": "Everyone's holding. Don't let go!",
+    "เตรียมดึง…": "Get ready…",
+    "ดึง!": "Pull!",
+    "สั้น!": "Short!",
+    "ไม้สั้นคือ": "Short stick:",
+    "ได้ไม้สั้น": "Short sticks:",
+    "เรียงจากสั้นไปยาว": "Shortest to longest",
 
     // table seating
     "จัดโต๊ะสลับคน - แบ่งกลุ่มหลายรอบไม่ซ้ำ | STAYGO": "Table Shuffler - mix groups over several rounds | STAYGO",

@@ -1,0 +1,3 @@
+# Show STAYGO's own 404 page (out/404.html) instead of Plesk's error_docs/not_found.html.
+# On Plesk nginx proxies to Apache, and paths with no file are answered by Apache, which reads this.
+ErrorDocument 404 /404.html

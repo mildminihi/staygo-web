@@ -122,6 +122,7 @@ function renderQ() {
   $("back").style.visibility = n ? "visible" : "hidden";
   $("question").textContent = L(q.q);
   const box = $("answers");
+  document.activeElement?.blur?.(); // nothing carried over from the last tap
   box.textContent = "";
   order[n].forEach((ai) => {
     const b = document.createElement("button");

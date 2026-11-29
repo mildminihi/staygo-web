@@ -106,10 +106,22 @@
   color: var(--sg-ink);
   box-shadow: 0 3px 0 var(--sg-ink);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
 }
-.pt-answer:hover {
-  background: var(--sk-cream);
+/* only real mouse hover: on phones :hover sticks to whatever button ends up under the finger,
+   which made the next question look like it had an answer picked already */
+@media (hover: hover) {
+  .pt-answer:hover {
+    background: var(--sk-cream);
+  }
+}
+.pt-answer:focus {
+  outline: none;
+}
+.pt-answer:focus-visible {
+  outline: 3px solid var(--sg-blue);
+  outline-offset: 2px;
 }
 .pt-answer:active,
 .pt-answer.picked {

@@ -23,6 +23,18 @@
         "staygo-nextjs/out"
       ],
       "port": 3100
+    },
+    {
+      "name": "staygo-public",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "3200",
+        "-d",
+        "staygo-nextjs/public"
+      ],
+      "port": 3200
     }
   ]
 }

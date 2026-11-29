@@ -81,6 +81,22 @@ export const TOOLS: Tool[] = [
     isNew: true,
   },
   {
+    href: '/tools/time-bomb/',
+    category: 'party',
+    icon: '💣',
+    label: 'ระเบิดเวลา',
+    description: 'ส่งมือถือต่อกันรอบวง ตอบคำในหมวดก่อนส่ง ไม่มีใครรู้ว่าจะบึ้มตอนไหน ใครถืออยู่โดน พร้อมบทลงโทษเบาๆ',
+    isNew: true,
+  },
+  {
+    href: '/tools/spin-bottle/',
+    category: 'party',
+    icon: '🍾',
+    label: 'หมุนขวด',
+    description: 'วางมือถือกลางวงแล้วปัดขวดให้หมุน ขวดชี้ใครคนนั้นเลย ใส่ชื่อรอบจอได้ มีคำถามจริงหรือกล้าให้สุ่มต่อ',
+    isNew: true,
+  },
+  {
     href: '/tools/secret-roles/',
     category: 'party',
     icon: '🎭',
@@ -153,9 +169,10 @@ export const TOOLS: Tool[] = [
   {
     href: '/tools/lucky-draw/',
     category: 'party',
-    icon: '🎲',
-    label: 'จับสลาก',
-    description: 'สุ่มจับสลากหรือสุ่มเลือกรายชื่อ',
+    icon: '🎡',
+    label: 'จับสลาก / วงล้อสุ่ม',
+    description: 'ใส่รายชื่อบรรทัดละอัน แล้วหมุนวงล้อหรือจับสลาก ไม่ซ้ำ มีโหมดเต็มจอ จำรายการไว้ให้',
+    isNew: true,
   },
   {
     href: '/tools/whiteboard/',

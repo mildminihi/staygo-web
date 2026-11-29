@@ -624,6 +624,7 @@
     "คลิปบอร์ดเกมแนวใกล้เคียง": "Similar board game videos",
     "ดูคลิป & วิธีเล่น": "Watch & learn to play",
     "ติดตามช่อง": "Subscribe",
+    "ดู STAYGO เล่น": "Watch STAYGO play",
   });
 
   // ---------------------------------------------------------------- boot

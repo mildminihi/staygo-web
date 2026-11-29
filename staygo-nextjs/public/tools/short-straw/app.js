@@ -160,6 +160,7 @@ function newRound() {
   rig.offsetWidth;
   rig.classList.add("enter");
   $("result").hidden = true;
+  $("resultCta").textContent = "";
   $("pull").hidden = true;
   $("count").hidden = true;
   window.SFX?.play("shuffle");
@@ -439,6 +440,8 @@ function finish() {
     html += `<div>เรียงจากสั้นไปยาว</div><ol>${all.map((s) => `<li>${s.rank + 1}. ${label(s)}</li>`).join("")}</ol>`;
   }
   $("resultText").innerHTML = html;
+  $("resultCta").innerHTML = '<div data-staygo-cta="short-straw" data-staygo-cta-style="mini"></div>';
   $("result").hidden = false;
   layout(); // make room for the card
+  setTimeout(() => !$("result").hidden && layout(), 60); // again once the video line is filled in
 }

@@ -5,6 +5,8 @@
  * สคริปต์นี้จะเติมการ์ดให้เอง รวมถึง placeholder ที่ถูก render ทีหลังด้วย JS
  * แต่ละครั้งจะสุ่มคลิป 1 คลิปจากรายการของเกมนั้น
  *
+ * ใส่ data-staygo-cta-style="mini" ถ้าอยากได้แค่บรรทัดเล็กๆ บรรทัดเดียว (ใช้ในการ์ดผลลัพธ์ของ tool)
+ *
  * slug ต้องตรงกับ src/data/boardgames.ts (หน้า /how-to-play/<slug>/)
  */
 (function () {
@@ -51,6 +53,11 @@
     'scribble-spy': ['art-frenzy', 'codenames', 'forbidden-word'],
     'jinxo-board': ['jinxo'],
     'rider-rush': ['hot-streak', 'get-bit', 'name-it'],
+    // tools
+    'lucky-draw': ['ito', 'perudo', 'hues-and-cues'],
+    'short-straw': ['sitting-ducks', 'get-bit', 'perudo'],
+    'time-bomb': ['bomb-busters', 'hot-streak', 'name-it'],
+    'spin-bottle': ['black-stories', 'love-letter', 'forbidden-word'],
   };
 
   var CSS =
@@ -68,6 +75,12 @@
     '.sg-cta-actions a{display:inline-flex;align-items:center;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;text-decoration:none}' +
     '.sg-cta-watch{background:#3B82F6;color:#fff}' +
     '.sg-cta-sub{background:#FF0000;color:#fff}' +
+    // mini: one quiet line for a tool's result card
+    '.sg-cta-mini{display:flex;gap:8px;align-items:center;justify-content:center;color:inherit;opacity:.75;text-decoration:none;' +
+    "font:13px/1.35 Kanit,Inter,system-ui,sans-serif}" +
+    '.sg-cta-mini:hover{opacity:1}' +
+    '.sg-cta-mini img{width:44px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;flex:0 0 auto}' +
+    '.sg-cta-mini b{font-weight:600}' +
     '@media (max-width:380px){.sg-cta{flex-direction:column;align-items:stretch}.sg-cta-thumb{flex-basis:auto}}';
 
   function injectStyle() {
@@ -98,6 +111,17 @@
     var page = '/how-to-play/' + slug + '/';
 
     el.setAttribute('data-staygo-cta-filled', '');
+    el.addEventListener('click', function (event) {
+      var link = event.target.closest('a[data-sg]');
+      if (link) track(link.getAttribute('data-sg'), slug, game);
+    });
+    if (el.getAttribute('data-staygo-cta-style') === 'mini') {
+      el.innerHTML =
+        '<a class="sg-cta-mini" href="' + page + '" target="_blank" rel="noopener" data-sg="mini">' +
+        '<img src="https://i.ytimg.com/vi/' + clip.video + '/mqdefault.jpg" alt="" loading="lazy" />' +
+        '<span>ดู STAYGO เล่น <b>' + clip.name + '</b> ▶</span></a>';
+      return;
+    }
     el.innerHTML =
       '<div class="sg-cta">' +
       '<a class="sg-cta-thumb" href="' + page + '" target="_blank" rel="noopener" data-sg="thumb">' +
@@ -109,11 +133,6 @@
       '<a class="sg-cta-watch" href="' + page + '" target="_blank" rel="noopener" data-sg="watch">▶ ดูคลิป & วิธีเล่น</a>' +
       '<a class="sg-cta-sub" href="' + SUBSCRIBE_URL + '" target="_blank" rel="noopener noreferrer" data-sg="subscribe">🔔 ติดตามช่อง</a>' +
       '</div></div></div>';
-
-    el.addEventListener('click', function (event) {
-      var link = event.target.closest('a[data-sg]');
-      if (link) track(link.getAttribute('data-sg'), slug, game);
-    });
   }
 
   function fillAll() {

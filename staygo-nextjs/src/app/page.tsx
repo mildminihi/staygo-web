@@ -9,6 +9,7 @@ import LatestClip from '@/components/LatestClip';
 import PlaylistTabs from '@/components/PlaylistTabs';
 import { LATEST, YT, channelTabs, shortTitle } from '@/data/youtube';
 import WelcomePopup from '@/components/WelcomePopup';
+import HeroCarousel from '@/components/HeroCarousel';
 
 // คลิปล่าสุดและเพลย์ลิสต์ดึงจาก YouTube ตอน build (ดู src/data/playlists.ts)
 const TABS = channelTabs();
@@ -16,6 +17,11 @@ const TABS = channelTabs();
 const POPULAR = (YT.popular ?? []).slice(0, 5).map((v) => ({ id: v.id, title: shortTitle(v.title), views: v.views }));
 const WELCOME_CLIPS = POPULAR.length ? POPULAR : LATEST ? [{ id: LATEST.id, title: shortTitle(LATEST.title) }] : [];
 // three episode covers fanned out on the "สุ่มบอร์ดเกม" button
+// hero carousel: the most-viewed clips first, then the newest uploads (no repeats)
+const HERO_CLIPS = [...(YT.popular ?? []), ...YT.latest]
+  .filter((v, i, all) => all.findIndex((o) => o.id === v.id) === i)
+  .slice(0, 8)
+  .map((v) => ({ id: v.id, title: shortTitle(v.title) }));
 const PICK_THUMBS = [0, 1, 2].map((i) => BOARD_GAMES[Math.floor((i * BOARD_GAMES.length) / 3)]);
 
 export const metadata: Metadata = {
@@ -54,7 +60,7 @@ export default function Home() {
             </div>
             
             <div className="hero-illustration">
-              <img src="/assets/image/header-img.webp" alt="Header Image"/>
+              <HeroCarousel clips={HERO_CLIPS} />
             </div>
           </div>
         </div>

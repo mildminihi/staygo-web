@@ -355,6 +355,149 @@ h3 {
   max-width: 500px;
 }
 
+/* Hero: rotating clip thumbnails */
+.hero-carousel {
+  width: 100%;
+  max-width: 560px;
+}
+
+.hero-carousel-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-2);
+  box-shadow: 0 18px 40px rgba(17, 24, 39, 0.18);
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  display: block;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.9s ease, visibility 0s linear 0.9s;
+}
+
+.hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.9s ease, visibility 0s;
+  z-index: 1;
+}
+
+.hero-illustration .hero-slide img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transform: scale(1.04);
+  transition: transform 6s ease-out;
+}
+
+.hero-slide.is-active img {
+  transform: scale(1);
+}
+
+.hero-slide:hover img {
+  transform: scale(1.03);
+  transition-duration: 0.4s;
+}
+
+.hero-slide:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.hero-slide-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 16px 14px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent);
+  color: #fff;
+}
+
+.hero-slide-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ff0033;
+  font-size: 12px;
+  padding-left: 2px;
+}
+
+.hero-slide-title {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.hero-carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.hero-carousel-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.hero-carousel-dot.is-active {
+  width: 24px;
+  background: var(--primary);
+}
+
+.hero-carousel-dot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide.is-active,
+  .hero-illustration .hero-slide img,
+  .hero-carousel-dot {
+    transition: none;
+  }
+  .hero-illustration .hero-slide img,
+  .hero-slide.is-active img,
+  .hero-slide:hover img {
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-slide-caption {
+    padding: 28px 12px 10px;
+  }
+  .hero-slide-caption {
+    background: none;
+  }
+  .hero-slide-title {
+    display: none;
+  }
+}
+
 /* Game Grid */
 .game-grid {
   display: grid;

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>มดบุกโต๊ะ! — เกม Tower Defense ปกป้องเค้กบนโต๊ะบอร์ดเกม | STAYGO</title>
+    <meta name="title" content="มดบุกโต๊ะ! — เกม Tower Defense ปกป้องเค้กบนโต๊ะบอร์ดเกม | STAYGO" />
+    <meta name="description" content="เกม Tower Defense แนว roguelike บนโต๊ะบอร์ดเกม สุ่มแมพทุกรอบ เลือกป้อม 8 แบบ 4 สาย อัปเกรดแยกทาง สะสมไอเทม ต้านมด แมลงวัน แมลงสาบ และบอสหนูให้ครบ 15 เวฟ เล่นฟรีบนเว็บทั้งมือถือและคอม" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.staygoch.com/games/ant-raid/" />
+    <meta property="og:title" content="มดบุกโต๊ะ! — Tower Defense ปกป้องเค้ก" />
+    <meta property="og:description" content="Tower Defense สุ่มแมพทุกรอบ เลือกป้อม 4 สาย สะสมไอเทม ปกป้องเค้กให้รอด 15 เวฟ!" />
+    <meta property="og:image" content="https://www.staygoch.com/assets/image/ant-raid-cover-1.png" />
+    <meta property="og:image:width" content="1000" />
+    <meta property="og:image:height" content="800" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://www.staygoch.com/assets/image/ant-raid-cover-1.png" />
+    <meta name="twitter:title" content="มดบุกโต๊ะ! — Tower Defense ปกป้องเค้ก" />
+    <meta name="twitter:description" content="Tower Defense สุ่มแมพทุกรอบ เลือกป้อม 4 สาย สะสมไอเทม ปกป้องเค้กให้รอด 15 เวฟ!" />
+    <link rel="canonical" href="https://www.staygoch.com/games/ant-raid/" />
+    <link rel="icon" type="image/png" href="/games/reveal-board/staygo-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Mitr:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Kanit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/site.css" />
+    <link rel="stylesheet" href="/assets/css/staygo-cards.css" />
+    <link rel="stylesheet" href="/assets/css/staygo-skin.css" />
+    <link rel="stylesheet" href="/assets/css/staygo-tools.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="/assets/js/config.js"></script>
+    <script defer src="/assets/js/site.js"></script>
+    <script src="/assets/js/analytics.js" defer></script>
+    <script src="/assets/js/sfx.js"></script>
+    <script src="/assets/js/i18n.js"></script>
+    <script src="/assets/js/i18n/ant-raid.js"></script>
+      <script src="/assets/js/staygo-cta.js" defer></script>
+  </head>
+  <body class="sg-page sg-skin">
+    <header class="header">
+      <div class="container">
+        <div class="header-content">
+          <a href="/" class="logo-link">
+            <img src="/games/reveal-board/staygo-logo.png" alt="Staygo" class="logo" />
+          </a>
+
+          <nav class="nav" aria-label="เมนูหลัก">
+            <a href="/#play" class="nav-link active">Play</a>
+            <a href="/tools/" class="nav-link">Tools</a>
+            <a href="/watch/" class="nav-link">Watch & Play</a>
+            <a href="/about/" class="nav-link">About</a>
+          </nav>
+
+          <div class="header-actions">
+            <a href="https://www.youtube.com/@STAYGO" target="_blank" rel="noopener noreferrer" class="icon-button" aria-label="YouTube">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+                <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+              </svg>
+            </a>
+            <button id="menuToggle" class="icon-button" aria-label="เมนู">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="mobile-menu">
+      <div class="mobile-menu-header">
+        <span class="mobile-menu-title">เมนู</span>
+        <button id="menuClose" class="icon-button" aria-label="ปิดเมนู">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <nav class="mobile-nav">
+        <a href="/#play" class="mobile-nav-link">Play</a>
+        <a href="/tools/" class="mobile-nav-link">Tools</a>
+        <a href="/watch/" class="mobile-nav-link">Watch & Play</a>
+        <a href="/about/" class="mobile-nav-link">About</a>
+      </nav>
+    </div>
+
+
+
+        <main class="tl ar">
+      <div class="tl-hero" id="hero">
+        <h1>🐜 มดบุกโต๊ะ!</h1>
+        <p>กองทัพมดได้กลิ่นเค้กบนโต๊ะบอร์ดเกม! ทุกรอบสุ่มแมพใหม่ สุ่มป้อม สุ่มไอเทม วางป้อมไม่ให้มันเดินถึงเค้ก ผ่านให้ครบ 15 เวฟ</p>
+      </div>
+
+      <!-- start -->
+      <section id="scrStart" class="tl-narrow tl-stack">
+        <div class="sg-panel tl-stack">
+          <div class="ar-demo" aria-hidden="true">🎲❄️🔥🃏 · 🗺️ สุ่มทุกรอบ · 🎂</div>
+          <div class="ar-best" id="bestBox"></div>
+          <div class="ar-seedbox" id="seedBox" hidden></div>
+          <button id="startBtn" class="sg-btn blue block ar-big">เริ่มรันใหม่ ▶</button>
+        </div>
+        <details class="sg-panel" open>
+          <summary><b>วิธีเล่น</b></summary>
+          <ul class="tl-hint">
+            <li><b>ทุกรอบสุ่มใหม่หมด:</b> ทางเดิน กล่อง ช่อง ⭐ พลังพิเศษ และเวฟที่มีลูกเล่นแปลกๆ เช่น ⚡ วิ่งไว 🛡️ หุ้มเกราะ 💚 ฟื้นเลือด</li>
+            <li>เริ่มรอบด้วยการ<b>เลือกชุดป้อม 2 แบบ</b> จบแต่ละเวฟได้เลือกรางวัล 1 อย่าง: ป้อมใหม่ ไอเทมติดตัว เหรียญ หรือซ่อมเค้ก · ชนะบอสได้เลือกไอเทม</li>
+            <li>ป้อมมี 8 แบบ 4 สาย: 🎲 ดวง ❄️ เย็น 🔥 ร้อน 🃏 ไพ่ · <b>วางสายเดียวกัน 2 หรือ 4 ป้อม</b> ได้โบนัสสาย (แตะไอคอนสายใต้แถบบนเพื่อดู)</li>
+            <li><b>แตะป้อม</b> เพื่ออัปเกรด ตอน Lv.2 ต้องเลือกทางว่าจะไปสายไหน แต่ละทางเก่งคนละแบบ · ขายคืนได้ 70%</li>
+            <li>แมลงแต่ละแบบแก้ต่างกัน: 🪰 บินได้ ป๊อปคอร์นยิงไม่โดน · 🪳 มีเกราะ 🛡️ · 🦗 กระโดดข้ามทาง · 🐭 บอสเลือดครึ่งจะเรียกลูกมด</li>
+            <li>แตะ 📦 รัวๆ เพื่อเก็บกล่องได้เหรียญและช่องเพิ่ม · กด <b>ปล่อยมด!</b> ก่อนเวลาได้เหรียญเพิ่ม</li>
+            <li>เค้กหมด = แพ้ · ผ่านครบ 15 เวฟ = ชนะ ยิ่งเค้กเหลือเยอะยิ่งได้ดาว · แชร์ลิงก์ซีดให้เพื่อนเล่นแมพเดียวกันได้</li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- play -->
+      <section id="scrPlay" hidden>
+        <div class="ar-hud sg-panel">
+          <div class="ar-stat"><small>เค้ก</small><b>🍰 <span id="hudLives">20</span></b></div>
+          <div class="ar-stat"><small>เหรียญ</small><b>🪙 <span id="hudGold">0</span></b></div>
+          <div class="ar-stat"><small>เวฟ</small><b id="hudWave">0/15</b></div>
+          <button id="speedBtn" class="ar-ibtn" aria-label="ความเร็ว" data-sfx="off">▶ x1</button>
+          <button id="pauseBtn" class="ar-ibtn" aria-label="พัก" data-sfx="off">⏸</button>
+        </div>
+        <div id="chips" class="ar-chips"></div>
+        <div class="ar-boardwrap" id="boardWrap">
+          <canvas id="board" class="ar-board" data-sfx="off" aria-label="โต๊ะบอร์ดเกม แตะช่องเพื่อวางป้อม"></canvas>
+          <div id="toasts" class="ar-toasts" aria-live="polite"></div>
+          <div id="pickLayer" class="ar-layer ar-pick" hidden></div>
+          <div id="pauseLayer" class="ar-layer" hidden>
+            <b>พักก่อน ☕</b>
+            <small class="ar-seedline">ซีด <span id="pauseSeed"></span></small>
+            <button id="resumeBtn" class="sg-btn blue">เล่นต่อ ▶</button>
+            <button id="quitBtn" class="sg-btn small">ยอมแพ้</button>
+          </div>
+        </div>
+        <div id="panel" class="ar-panel sg-panel"></div>
+        <button id="waveBtn" class="sg-btn yellow block ar-wave" data-sfx="off">ปล่อยมด! ▶</button>
+      </section>
+
+      <!-- game over -->
+      <section id="scrOver" class="tl-narrow tl-stack" hidden>
+        <div class="sg-panel tl-stack ar-over">
+          <div class="ar-overtitle" id="overTitle"></div>
+          <div class="ar-stars" id="overStars"></div>
+          <div id="overRecord" class="ar-record" hidden>🏆 สถิติใหม่!</div>
+          <div class="ar-stats">
+            <div><small>ผ่านเวฟ</small><b id="overWave"></b></div>
+            <div><small>เค้กเหลือ</small><b id="overLives"></b></div>
+            <div><small>ปราบแมลง</small><b id="overKills"></b></div>
+          </div>
+          <p class="ar-center ar-build-sum">ป้อม + ไอเทม: <span id="overBuild"></span></p>
+          <p class="ar-center ar-seedline">ซีดแมพนี้: <b id="overSeed"></b></p>
+          <p id="overBest" class="tl-hint ar-center"></p>
+          <button id="shareBtn" class="sg-btn yellow block">แชร์การ์ดคะแนน 📸</button>
+        </div>
+        <div data-staygo-cta="ant-raid"></div>
+        <button id="againBtn" class="sg-btn blue block ar-big">รันใหม่ สุ่มแมพใหม่ 🎲</button>
+        <button id="replayBtn" class="sg-btn block">เล่นแมพเดิมอีกรอบ ↻</button>
+      </section>
+
+      <!-- share sheet -->
+      <div id="shareSheet" class="ar-sheet" hidden>
+        <div class="ar-sheetcard sg-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+          <button id="shareClose" class="ar-sheetx" aria-label="ปิด">✕</button>
+          <b id="shareTitle">การ์ดคะแนนของคุณ</b>
+          <div class="ar-sheetimg"><img id="shareImg" alt="การ์ดคะแนน" /><span class="ar-spin">กำลังสร้างการ์ด…</span></div>
+          <button id="shareGo" class="sg-btn blue block" hidden>แชร์รูป 📤</button>
+          <a id="shareSave" class="sg-btn yellow block" download>บันทึกรูป ⬇️</a>
+          <button id="shareCopy" class="sg-btn block">คัดลอกข้อความ 📋</button>
+        </div>
+      </div>
+    </main>
+
+    <script src="./game.js"></script>
+  </body>
+</html>

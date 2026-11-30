@@ -108,6 +108,16 @@ export const WEB_GAMES: WebGame[] = [
     beta: true,
   },
   {
+    href: '/games/ant-raid/',
+    category: 'solo',
+    title: 'มดบุกโต๊ะ!',
+    meta: '1 Player • Tower Defense Roguelike',
+    short: 'สุ่มแมพทุกรอบ เลือกป้อม 4 สาย สะสมไอเทม ปกป้องเค้กให้รอด 15 เวฟ!',
+    description: 'เกม Tower Defense แนว roguelike บนโต๊ะบอร์ดเกม ทุกรอบสุ่มแมพ สุ่มชุดป้อมเริ่มต้น และเวฟที่มีลูกเล่นต่างกัน จบแต่ละเวฟเลือกรางวัล ป้อมใหม่ ไอเทมติดตัว หรือเหรียญ ป้อม 8 แบบ 4 สาย วางสายเดียวกันได้โบนัส อัปเกรดแยกได้ 2 ทาง ต้านมด แมลงวัน แมลงสาบ และบอสหนูให้ครบ 15 เวฟ แชร์ลิงก์ซีดให้เพื่อนเล่นแมพเดียวกันได้ เล่นได้ทั้งมือถือและคอม',
+    cover: { images: ['/assets/image/ant-raid-cover-1.webp', '/assets/image/ant-raid-cover-2.webp'] },
+    beta: true,
+  },
+  {
     href: '/games/rider-rush/',
     category: 'solo',
     title: 'ด่วนจี๋ทะลุแยก',

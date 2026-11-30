@@ -827,14 +827,17 @@
     if (o.kind === 'bigheal') return { icon: '🍰', title: tt('เค้กก้อนโต'), tag: '', desc: tt('ฟื้นเลือดเต็ม และเลือดสูงสุด +15%') };
     return { icon: '🧃', title: tt('พักดื่มน้ำ'), tag: '', desc: tt('ฟื้นเลือด 30%') };
   }
-  const DICE_RESULT = (f) => (f <= 2 ? 'ไม่ได้อะไร' : f <= 5 ? 'สุ่มตัวเลือกใหม่' : 'ได้ 4 ตัวเลือก!');
+  const DICE_RESULT = (f) => (f === 1 ? 'เหลือให้เลือกอย่างเดียว!' : f === 2 ? 'เหลือให้เลือก 2 อย่าง' : f <= 5 ? 'สุ่มตัวเลือกใหม่' : 'ได้ 4 ตัวเลือก!');
+  // pip layout on a 3×3 grid for each face
+  const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const dieFace = (f) => Array.from({ length: 9 }, (_, i) => `<i${PIPS[f].includes(i) ? ' class="on"' : ''}></i>`).join('');
   function showOffer(kind, options, rolled = 0) {
     const fresh = !S.offer || S.offer.kind !== kind;
     S.offer = { kind, options, rolled };
     const title = kind === 'chest' ? '🎁 หีบสมบัติบอส! เลือก 1 อย่าง' : `⬆️ เลเวล ${S.lv}! เลือกพลัง 1 อย่าง`;
     const sub = '';
     const dice = kind === 'level'
-      ? `<button class="gs-dice" data-dice data-sfx="off" ${rolled ? 'disabled' : ''}>${rolled ? `<span>🎲 ทอยได้ ${rolled}:</span> <span>${DICE_RESULT(rolled)}</span>` : '<span>🎲 ทอยเต๋าลุ้นตัวเลือกใหม่</span> <small>3–5 สุ่มใหม่ · 6 ได้ 4 ตัวเลือก</small>'}</button>`
+      ? `<button class="gs-dice" data-dice data-sfx="off" ${rolled ? 'disabled' : ''}>${rolled ? `<span class="gs-dierow"><span class="gs-die f${rolled}">${dieFace(rolled)}</span><span><span>ทอยได้ ${rolled}:</span> <span>${DICE_RESULT(rolled)}</span></span></span>` : '<span>🎲 ทอยเต๋าลุ้นตัวเลือกใหม่</span> <small>1 เหลืออย่างเดียว · 2 เหลือ 2 อย่าง · 3–5 สุ่มใหม่ · 6 ได้ 4 ตัวเลือก</small>'}</button>`
       : '';
     el.pick.innerHTML = `<b class="gs-picktitle">${title}</b>${sub}` + options.map((o, i) => {
       const v = optView(o);
@@ -843,12 +846,46 @@
     el.pick.hidden = false;
     if (fresh) sfx(kind === 'chest' ? 'fanfare' : 'levelup');
   }
+  // 1–2 is a penalty (choices get taken away), so rolling is a real gamble, not a free reroll
+  function diceResult(face) {
+    const cur = S.offer.options;
+    if (face >= 3) return levelOptions(face === 6 ? 4 : 3);
+    const keep = cur.slice();
+    while (keep.length > face) keep.splice(Math.floor(R() * keep.length), 1);
+    return keep;
+  }
   function rollDice() {
-    if (!S.offer || S.offer.kind !== 'level' || S.offer.rolled) return;
+    const o = S.offer;
+    if (!o || o.kind !== 'level' || o.rolled || o.rolling) return;
     const face = 1 + Math.floor(R() * 6);
-    sfx('dice');
+    const options = diceResult(face);
     track('level_dice', { face });
-    showOffer('level', face >= 3 ? levelOptions(face === 6 ? 4 : 3) : S.offer.options, face);
+    const land = () => {
+      if (S.offer !== o) return;
+      sfx(face <= 2 ? 'wrong' : face === 6 ? 'fanfare' : 'land');
+      el.pick.classList.remove('gs-rolling');
+      showOffer('level', options, face);
+    };
+    if (BOT) { land(); return; }
+    // tumble: the die flicks through faces, slowing down, then lands on the real roll
+    o.rolling = true;
+    el.pick.classList.add('gs-rolling');
+    const btn = el.pick.querySelector('[data-dice]');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="gs-dierow"><span class="gs-die spin">${dieFace(1 + Math.floor(Math.random() * 6))}</span><span>ทอยเต๋า…</span></span>`;
+    const die = btn.querySelector('.gs-die');
+    sfx('dice');
+    let wait = 50, last = 0;
+    const flick = () => {
+      if (S.offer !== o) return;
+      if (wait > 190) { die.innerHTML = dieFace(face); die.classList.remove('spin'); die.classList.add('landed'); setTimeout(land, 420); return; }
+      let f; do { f = 1 + Math.floor(Math.random() * 6); } while (f === last);
+      last = f; die.innerHTML = dieFace(f);
+      sfx('tick', 0.04);
+      wait *= 1.22;
+      setTimeout(flick, wait);
+    };
+    setTimeout(flick, wait);
   }
   // every R.every seconds a random rule flips in on its own (seeded, so the daily run gets the same rules)
   function drawRule() {
@@ -862,6 +899,7 @@
   const showLevelUp = () => showOffer('level', levelOptions());
   const openChest = () => showOffer('chest', chestOptions());
   function choose(i) {
+    if (S.offer && S.offer.rolling) return;
     const o = S.offer && S.offer.options[i];
     if (!o) return;
     const st0 = pstats();

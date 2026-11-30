@@ -182,6 +182,24 @@ body.gs-playing { overflow: hidden; }
 }
 .gs-dice small { font: 400 12px "Mitr", sans-serif; color: #5b4300; }
 .gs-dice:disabled { background: #fff3d6; border-style: solid; border-color: var(--sg-ink); cursor: default; }
+.gs-dierow { display: inline-flex; align-items: center; gap: 10px; }
+.gs-die {
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 2px; width: 34px; height: 34px; padding: 5px; box-sizing: border-box;
+  background: #fff; border: 2.5px solid var(--sg-ink); border-radius: 9px; box-shadow: 0 2px 0 var(--sg-ink); flex: none;
+}
+.gs-die i { border-radius: 50%; }
+.gs-die i.on { background: var(--sg-ink); }
+.gs-die.f1 i.on { background: #e5484d; }
+.gs-die.spin { animation: gs-tumble 0.32s linear infinite; }
+.gs-die.landed { animation: gs-dieland 0.42s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes gs-tumble {
+  0% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(180deg) scale(0.9); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+@keyframes gs-dieland { 0% { transform: scale(1.5) rotate(-20deg); } 100% { transform: scale(1) rotate(0); } }
+.gs-pick.gs-rolling [data-pick] { pointer-events: none; opacity: 0.55; transition: opacity 0.2s; }
+.gs-dice:disabled .gs-dierow { font-size: 15px; }
 .gs-pickcard.k-rule { background: #fff3d6; }
 .gs-daily { min-height: 50px; font-size: 16px; }
 .gs-daily.hot { animation: gsPulse 0.7s infinite alternate; }

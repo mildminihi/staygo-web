@@ -9,12 +9,15 @@ window.GS = window.GS || {};
   GS.CONFIG = {
     player: { r: 14, speed: 150, hp: 120, regen: 0.2, iframes: 0.6, magnet: 70, pickup: 20, crit: 0.05, critMul: 2, dodge: 0, xp: 1 },
     xpNeed: (lv) => Math.round(9 + lv * 6 + lv * lv * 0.45), // xp to go from lv to lv+1
-    enemyCap: 450,
+    enemyCap: 600,
+    surgeEvery: 300, // every 5 minutes the spawn rate doubles again (×2 at 5:00, ×4 at 10:00, …)
+    maxRate: 40, // spawns per second never go above this
+    maxedPoints: 100, // once every weapon and passive is maxed, each level-up gives this × level in bonus points
     gemCap: 260,
     spawnPad: 70, // spawn this far outside the view
-    hpRamp: [0.07, 0.005], // enemy HP × (1 + a·min + b·min²) — bigger crowds, each one a bit softer
+    hpRamp: [0.1, 0.008], // enemy HP × (1 + a·min + b·min²) — bigger crowds, each one a bit softer
     speedRamp: [0.015, 1.6], // enemy speed × min(cap, 1 + a·min)
-    dmgRamp: 0.035, // enemy contact damage × (1 + a·min)
+    dmgRamp: 0.05, // enemy contact damage × (1 + a·min)
     lateRate: [6.5, 0.6, 16], // after the scripted 10 minutes: spawns/s = a + b·(min − 10), capped at c
     bossEvery: 600,
     bossEnrage: 90, // seconds before a boss gets angry
@@ -86,10 +89,10 @@ window.GS = window.GS || {};
       evo: { name: 'ไพ่ทั้งสำรับ', desc: 'สาดไพ่รอบตัว 360 องศา', mods: { count: 8, spread: 6.28, pierce: 3, dmgX: 1.3 } },
     },
     books: {
-      e: '📖', name: 'เปิดหน้ากฎ', desc: 'กางคู่มือกฎลงพื้น ศัตรูในวงห้ามเดินและโดนตี', kind: 'rulezone',
-      base: { dmg: 26, cd: 2.0, count: 2, radius: 70, root: 1.4, reach: 300 },
-      lv: [{ count: 1 }, { dmgX: 1.3, radius: 10 }, { root: 0.4, cdX: 0.85 }, { count: 1, dmgX: 1.3 }],
-      evo: { name: 'สารานุกรมกฎ', desc: 'กางทีละหลายเล่ม วงใหญ่ ห้ามเดินนานขึ้น', mods: { count: 2, radius: 20, root: 0.6, dmgX: 1.4 } },
+      e: '📖', name: 'เปิดหน้ากฎ', desc: 'กางคู่มือกฎลงพื้น ศัตรูในวงเดินช้าลงและโดนตี', kind: 'rulezone',
+      base: { dmg: 26, cd: 2.0, count: 2, radius: 70, slow: 0.5, dur: 1.6, reach: 300 },
+      lv: [{ count: 1 }, { dmgX: 1.3, radius: 10 }, { dur: 0.4, cdX: 0.85 }, { count: 1, dmgX: 1.3 }],
+      evo: { name: 'สารานุกรมกฎ', desc: 'กางทีละหลายเล่ม วงใหญ่ ช้านานขึ้น', mods: { count: 2, radius: 20, dur: 0.6, slow: 0.15, dmgX: 1.4 } },
     },
     hourglass: {
       e: '⏳', name: 'ข้ามตา', desc: 'พลิกนาฬิกาทราย ศัตรูรอบตัวโดนข้ามตา หยุดนิ่งเป็นจังหวะ', kind: 'pulse',
@@ -132,7 +135,7 @@ window.GS = window.GS || {};
     area: { e: '📏', name: 'ไม้บรรทัด', desc: 'ระยะและวงอาวุธ +10%', mods: { areaX: 0.1 } },
   };
 
-  // ai: chase | dash | zigzag | split | bomb | ranged
+  // ai: chase | dash | zigzag | split | bomb | ranged | caster
   GS.ENEMIES = {
     pawn: { name: 'เบี้ยเดินแถว', hp: 16, speed: 62, dmg: 6, r: 12, xp: 1, ai: 'chase' },
     card: { name: 'ไพ่บินได้', hp: 13, speed: 100, dmg: 5, r: 11, xp: 1, ai: 'zigzag' },
@@ -141,6 +144,7 @@ window.GS = window.GS || {};
     piece: { name: 'เศษจิ๊กซอว์', hp: 9, speed: 78, dmg: 4, r: 8, xp: 1, ai: 'chase' },
     timer: { name: 'นาฬิกาจับเวลา', hp: 18, speed: 62, dmg: 0, r: 12, xp: 2, ai: 'bomb', fuseAt: 70, fuse: 1.2, boomR: 72, boomDmg: 14 },
     token: { name: 'กองโทเค็น', hp: 90, speed: 35, dmg: 12, r: 20, xp: 8, ai: 'chase', heavy: true },
+    wizard: { name: 'หมากพ่อมด', hp: 34, speed: 45, dmg: 6, r: 13, xp: 4, ai: 'caster', keep: 250, castEvery: 3.4, warn: 0.9, boltR: 44, boltDmg: 18 },
     sheet: { name: 'สมุดจดแต้ม', hp: 25, speed: 50, dmg: 6, r: 13, xp: 3, ai: 'ranged', keep: 210, shootEvery: 2.2, shotSpeed: 180, shotDmg: 6 },
   };
 
@@ -149,13 +153,13 @@ window.GS = window.GS || {};
     { rate: 2.0, mix: { pawn: 0.8, card: 0.2 } },
     { rate: 2.6, mix: { pawn: 0.6, card: 0.2, die: 0.2 }, event: 'swarm' },
     { rate: 3.2, mix: { pawn: 0.5, card: 0.2, die: 0.15, jigsaw: 0.15 }, event: 'ring' },
-    { rate: 3.7, mix: { pawn: 0.45, card: 0.15, die: 0.15, jigsaw: 0.15, timer: 0.1 } },
-    { rate: 4.1, mix: { pawn: 0.42, card: 0.15, die: 0.15, jigsaw: 0.12, timer: 0.1, sheet: 0.06 } },
-    { rate: 4.4, mix: { pawn: 0.4, card: 0.15, die: 0.15, jigsaw: 0.1, timer: 0.1, sheet: 0.1 }, event: 'ring' },
-    { rate: 4.7, mix: { pawn: 0.35, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08 } },
-    { rate: 5.3, mix: { pawn: 0.3, card: 0.2, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08 } },
-    { rate: 5.9, mix: { pawn: 0.3, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.09 }, event: 'swarm' },
-    { rate: 6.5, mix: { pawn: 0.28, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.11 } },
+    { rate: 3.7, mix: { pawn: 0.45, card: 0.15, die: 0.15, jigsaw: 0.15, timer: 0.1, wizard: 0.06 } },
+    { rate: 4.1, mix: { pawn: 0.42, card: 0.15, die: 0.15, jigsaw: 0.12, timer: 0.1, sheet: 0.06, wizard: 0.07 } },
+    { rate: 4.4, mix: { pawn: 0.4, card: 0.15, die: 0.15, jigsaw: 0.1, timer: 0.1, sheet: 0.1, wizard: 0.08 }, event: 'ring' },
+    { rate: 4.7, mix: { pawn: 0.35, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08, wizard: 0.08 } },
+    { rate: 5.3, mix: { pawn: 0.3, card: 0.2, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08, wizard: 0.08 } },
+    { rate: 5.9, mix: { pawn: 0.3, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.09, wizard: 0.08 }, event: 'swarm' },
+    { rate: 6.5, mix: { pawn: 0.28, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.11, wizard: 0.08 } },
   ];
 
   GS.HOUSE_RULES = {
@@ -179,9 +183,9 @@ window.GS = window.GS || {};
   ];
 
   GS.BOSSES = [
-    { id: 'mimic', name: 'กล่องเกมกินคน', hp: 1800, speed: 42, dmg: 18, r: 46, xp: 60 },
-    { id: 'keeper', name: 'ผู้คุมกฎ', hp: 2600, speed: 60, dmg: 16, r: 40, xp: 80 },
-    { id: 'dragon', name: 'มังกรลูกเต๋า', hp: 3200, speed: 95, dmg: 16, r: 22, xp: 100, segments: 8 },
+    { id: 'mimic', name: 'กล่องเกมกินคน', hp: 2900, speed: 46, dmg: 24, r: 46, xp: 60 },
+    { id: 'keeper', name: 'ผู้คุมกฎ', hp: 4200, speed: 66, dmg: 21, r: 40, xp: 80 },
+    { id: 'dragon', name: 'มังกรลูกเต๋า', hp: 5200, speed: 102, dmg: 21, r: 22, xp: 100, segments: 8 },
   ];
 
   GS.FATE = [

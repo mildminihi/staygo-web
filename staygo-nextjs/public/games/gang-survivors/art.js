@@ -240,6 +240,21 @@ window.GS = window.GS || {};
       eyes(c, -6, 6, -32, 4, true);
       c.restore();
     },
+    wizard(c, f) {
+      shadow(c, 12, 3.5);
+      c.save(); c.translate(0, f ? -1.5 : 0);
+      // a purple meeple in a pointy hat, holding a lightning staff
+      c.beginPath(); c.moveTo(-11, -2); c.quadraticCurveTo(-12, -14, -6, -16); c.lineTo(6, -16); c.quadraticCurveTo(12, -14, 11, -2); c.closePath(); fillStroke(c, '#7c3aed');
+      circle(c, 0, -21, 7.5); fillStroke(c, '#c4b5fd');
+      c.beginPath(); c.moveTo(-11, -25); c.lineTo(11, -25); c.lineTo(3, -44); c.closePath(); fillStroke(c, '#4c1d95');
+      c.fillStyle = '#facc15'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', 2, -32);
+      eyes(c, -3, 3.5, -21, 2.4, true);
+      c.save(); c.translate(12, -12); c.rotate(f ? -0.5 : -0.25);
+      rr(c, -1.5, -14, 3, 18, 1.5); fillStroke(c, '#92400e', 1.2);
+      c.fillStyle = '#facc15'; c.beginPath(); c.moveTo(0, -21); c.lineTo(3.5, -15); c.lineTo(0.5, -16); c.lineTo(1.5, -10); c.lineTo(-3, -17); c.lineTo(0, -16); c.closePath(); c.fill();
+      c.restore();
+      c.restore();
+    },
     sheet(c, f) {
       shadow(c, 12, 3.5);
       c.save(); c.translate(0, -16 + (f ? -1 : 0));

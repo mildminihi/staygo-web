@@ -197,6 +197,7 @@
 
   /* ---------- spawning ---------- */
   function spawnEnemy(type, x, y) {
+    if (type === 'wizard' && S && !S.sawWizard) { S.sawWizard = true; toast('🧙 หมากพ่อมดเรียกฟ้าผ่า! เห็นวงเหลืองให้รีบหลบ', 'news'); }
     const def = ENEMIES[type], m = minutes();
     const hpMul = 1 + CONFIG.hpRamp[0] * m + CONFIG.hpRamp[1] * m * m;
     const spdMul = Math.min(CONFIG.speedRamp[1], 1 + CONFIG.speedRamp[0] * m);
@@ -236,7 +237,9 @@
   function spawnTick(dt) {
     const m = minutes();
     const entry = mixAt(m);
-    let rate = entry.rate * (ruleOn('double') ? 2 : 1) * (S.bosses.length ? CONFIG.bossSpawnMul : 1);
+    const surge = Math.pow(2, Math.floor(S.t / CONFIG.surgeEvery));
+    if (surge > (S.surge || 1)) { S.surge = surge; toast(`⚠️ ศัตรูบุกหนักขึ้น! เกิดเพิ่มเป็น ×${surge}`, 'boss'); sfx('alarm'); }
+    let rate = Math.min(CONFIG.maxRate, entry.rate * surge) * (ruleOn('double') ? 2 : 1) * (S.bosses.length ? CONFIG.bossSpawnMul : 1);
     S.spawnAcc += rate * dt;
     while (S.spawnAcc >= 1) {
       S.spawnAcc--;
@@ -523,7 +526,7 @@
         for (let i = 0; i < n; i++) {
           const t = cands.length ? cands[Math.min(cands.length - 1, i * 3)] : null;
           const zx = t ? t.x : p.x + (rnd() - 0.5) * 160, zy = t ? t.y : p.y + (rnd() - 0.5) * 160;
-          S.fx.push({ kind: 'zone', x: zx, y: zy, r: s.radius, t: 0, T: s.root + 0.5, dmg: s.dmg, root: s.root, done: false });
+          S.fx.push({ kind: 'zone', x: zx, y: zy, r: s.radius, t: 0, T: s.dur + 0.5, dmg: s.dmg, slow: s.slow, done: false });
         }
         sfx('flip', 200);
       } else if (kind === 'fan') {
@@ -617,8 +620,16 @@
           if (Math.abs(da) > f.half + 0.12 && d > 26) return;
           f.hitSet.add(e); hit(e, f.dmg, { push: f.push, x: f.x, y: f.y });
         });
+      } else if (f.kind === 'bolt') {
+        if (!f.done && f.t >= f.warn) {
+          f.done = true;
+          if (Math.hypot(S.p.x - f.x, S.p.y - f.y) < f.r * sizeMul() + S.p.r) hurtPlayer(f.dmg);
+          S.shake = Math.max(S.shake, 0.12); sfx('reveal', 100);
+        }
       } else if (f.kind === 'zone') {
-        if (!f.done && f.t >= 0.18) { f.done = true; area(f.x, f.y, f.r, f.dmg, { root: f.root }); S.shake = Math.max(S.shake, 0.06); sfx('land', 150); }
+        if (!f.done && f.t >= 0.18) { f.done = true; area(f.x, f.y, f.r, f.dmg); S.shake = Math.max(S.shake, 0.06); sfx('land', 150); }
+        // everything inside the open rulebook walks at half speed (bosses less)
+        if (f.done && f.t < f.T - 0.3) query(f.x, f.y, f.r + 20, (e) => { const t2 = e.ref || e; if (Math.hypot(e.x - f.x, e.y - f.y) <= f.r + (e.r || 12)) { t2.slowF = Math.max(t2.slowF || 0, f.slow * (t2.boss ? 0.5 : 1)); t2.slowT = 0.15; } });
       } else if (f.kind === 'special') {
         if (f.apply && f.t >= f.delay && !f.done) { f.done = true; f.apply(); }
       }
@@ -661,6 +672,16 @@
             sfx('reveal', 100);
             continue;
           }
+        }
+      } else if (ai === 'caster') {
+        // หมากพ่อมด: keeps its distance and calls lightning onto where you stand
+        if (d < e.def.keep * 0.7) { vx = -vx; vy = -vy; }
+        else if (d < e.def.keep) sp = 0;
+        e.cast = (e.cast == null ? 1 + rnd() * e.def.castEvery : e.cast) - dt * mul;
+        if (e.cast <= 0 && d < 460) {
+          e.cast = e.def.castEvery * (0.85 + rnd() * 0.3);
+          S.fx.push({ kind: 'bolt', x: S.p.x, y: S.p.y, r: e.def.boltR, t: 0, warn: e.def.warn, T: e.def.warn + 0.3, dmg: e.def.boltDmg * (1 + CONFIG.dmgRamp * minutes()), done: false });
+          sfx('tick', 150);
         }
       } else if (ai === 'ranged') {
         if (d < e.def.keep * 0.7) { vx = -vx; vy = -vy; }
@@ -726,7 +747,8 @@
     sfx('point', 60);
     while (S.xp >= S.need) {
       S.xp -= S.need; S.lv++; S.need = CONFIG.xpNeed(S.lv);
-      S.offerQueue++;
+      if (levelOptions().length) S.offerQueue++;
+      else { const pts = CONFIG.maxedPoints * S.lv; S.bonus = (S.bonus || 0) + pts; text(S.p.x, S.p.y - 70, `🏅 +${pts}`, '#b45309', true); toast(`🏅 ทุกอย่างเลเวลเต็มแล้ว! ได้คะแนนโบนัส +${pts}`, 'good'); }
     }
     if (S.offerQueue && !S.offer) showLevelUp();
   }
@@ -744,7 +766,6 @@
       for (; i < opts.length - 1; i++) { r -= opts[i].w; if (r <= 0) break; }
       out.push(opts.splice(i, 1)[0]);
     }
-    if (!out.length) out.push({ kind: 'heal', amt: 0.3 });
     return out;
   }
   function chestOptions() {
@@ -1073,6 +1094,24 @@
       } else if (f.kind === 'ring') {
         c.strokeStyle = f.color; c.globalAlpha = Math.max(0, 1 - k); c.lineWidth = 5;
         c.beginPath(); c.arc(f.x, f.y, f.r * (0.5 + 0.5 * Math.min(1, k)), 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
+      } else if (f.kind === 'bolt') {
+        if (!f.done) {
+          // warning: a yellow ring with a red ring closing in on the strike spot
+          const q = Math.min(1, f.t / f.warn);
+          c.fillStyle = `rgba(255,214,0,${0.12 + 0.2 * q})`; c.strokeStyle = '#eab308'; c.lineWidth = 3;
+          c.beginPath(); c.ellipse(f.x, f.y, f.r, f.r * 0.55, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.strokeStyle = '#e8202a'; c.lineWidth = 2.5;
+          c.beginPath(); c.ellipse(f.x, f.y, Math.max(1, f.r * (1 - q)), Math.max(1, f.r * 0.55 * (1 - q)), 0, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = '#eab308'; c.font = '700 18px "Fredoka", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚡', f.x, f.y - f.r * 0.75);
+        } else {
+          const q = (f.t - f.warn) / 0.3;
+          c.globalAlpha = Math.max(0, 1 - q);
+          const pts = [[f.x, f.y - 420]];
+          for (let i = 1; i <= 8; i++) pts.push([f.x + (i < 8 ? (((i * 37) % 23) - 11) * 1.6 : 0), f.y - 420 + i * 52.5]);
+          for (const [w, col] of [[9, 'rgba(250,204,21,0.75)'], [4, '#ffffff']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.stroke(); }
+          c.fillStyle = 'rgba(255,240,150,0.6)'; c.beginPath(); c.ellipse(f.x, f.y, f.r * (1 + q * 0.4), f.r * 0.55 * (1 + q * 0.4), 0, 0, Math.PI * 2); c.fill();
+          c.globalAlpha = 1;
+        }
       } else if (f.kind === 'rainbow') {
         for (let i = 0; i < 7; i++) { c.strokeStyle = `hsl(${i * 51},95%,58%)`; c.globalAlpha = Math.max(0, 1 - k); c.lineWidth = 6; c.beginPath(); c.arc(f.x, f.y, 10 + k * (60 + i * 12), 0, Math.PI * 2); c.stroke(); }
         c.globalAlpha = 1;
@@ -1293,6 +1332,8 @@
       $('overKills').textContent = S.kills;
       $('overLevel').textContent = S.lv;
       $('overBosses').textContent = S.bossKills;
+      $('overBonus').hidden = !S.bonus;
+      $('overBonus').textContent = S.bonus ? `🏅 คะแนนโบนัส ${S.bonus.toLocaleString()}` : '';
       $('overRecord').hidden = !(S.daily ? S.dailyRecord : S.record);
       $('overMode').hidden = !S.daily;
       $('overMode').textContent = S.daily ? `🗓️ ท้าประจำวัน ${dayLabel(S.daily)}` : '';
@@ -1308,7 +1349,7 @@
 
   /* ---------- share card ---------- */
   const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-  const shareText = () => tt(`🎲 แก๊งค์ซ่า ฝ่าบอร์ดเกม!: ${S.ch.name} รอดได้ ${fmt(S.t)} ปราบ ${S.kills} ตัว บอส ${S.bossKills} ตัว`) + (S.daily ? ` ${tt(`🗓️ ท้าประจำวัน ${dayLabel(S.daily)}`)}` : '') + `\n${tt('มาแข่งกัน')} 👉 ${URL}${S.daily ? '?daily=1' : ''}`;
+  const shareText = () => tt(`🎲 แก๊งค์ซ่า ฝ่าบอร์ดเกม!: ${S.ch.name} รอดได้ ${fmt(S.t)} ปราบ ${S.kills} ตัว บอส ${S.bossKills} ตัว`) + (S.bonus ? ` · 🏅 ${S.bonus.toLocaleString()}` : '') + (S.daily ? ` ${tt(`🗓️ ท้าประจำวัน ${dayLabel(S.daily)}`)}` : '') + `\n${tt('มาแข่งกัน')} 👉 ${URL}${S.daily ? '?daily=1' : ''}`;
   function panelBox(c, x, y, w, h, r, fill, shadow = 10) {
     c.fillStyle = '#231f20'; ART.rr(c, x, y + shadow, w, h, r); c.fill();
     c.fillStyle = fill; ART.rr(c, x, y, w, h, r); c.fill();
@@ -1417,6 +1458,7 @@
     window.__gang = {
       state: () => S, config: CONFIG, weapons: WEAPONS, enemies: ENEMIES, bosses: BOSSES,
       start: (id, daily) => { chosen = id || chosen; startGame(!!daily); }, rollDice, joinBuddy, todayKey, dailyMain,
+      spawn: (type, dx, dy) => spawnEnemy(type, S.p.x + dx, S.p.y + dy),
       elite: (type = 'pawn', dx = 70, dy = -40) => { const e = spawnEnemy(type, S.p.x + dx, S.p.y + dy); makeElite(e); return e; },
       headless: (id, daily) => { BOT = true; newRun(id, daily); W = 400; H = 760; SC = 0.85; },
       step: (sec) => { for (let t = 0; t < sec && S.running; t += STEP) { update(STEP); if (S.offer && S.botPick) choose(S.botPick(S.offer)); } },

@@ -7,6 +7,9 @@
   function list(s) { return s.split(" + ").map(tr).join(" + "); }
 
   I.addPatterns([
+    [re("⚠️ ศัตรูบุกหนักขึ้น! เกิดเพิ่มเป็น ×(\\d+)"), "⚠️ The horde grows! Spawns now ×$1"],
+    [re("🏅 ทุกอย่างเลเวลเต็มแล้ว! ได้คะแนนโบนัส \\+([\\d,]+)"), "🏅 Everything is maxed! Bonus points +$1"],
+    [re("🏅 คะแนนโบนัส ([\\d,]+)"), "🏅 Bonus points $1"],
     [re("🎲 ทอยได้ (\\d):"), "🎲 Rolled $1:"],
     [re("🗓️ ท้าประจำวัน (\\d+/\\d+)"), "🗓️ Daily challenge $1"],
     [re("🗓️ ท้าประจำวัน (\\d+/\\d+): ทุกคนได้ตัวเลือกชุดเดียวกัน"), "🗓️ Daily challenge $1: everyone gets the same picks"],
@@ -76,8 +79,8 @@
     "เต๋าหกหน้า": "Six-Sided Storm", "ปาเต๋าทีละกำมือ เด้งไม่หยุด": "A handful of dice that never stop bouncing",
     "ไพ่บิน": "Card Fan", "ปาไพ่เป็นพัดไปข้างหน้า ทะลุได้": "Throws a fan of cards that pierce",
     "ไพ่ทั้งสำรับ": "Full Deck", "สาดไพ่รอบตัว 360 องศา": "Sprays cards in every direction",
-    "เปิดหน้ากฎ": "Rule Page", "กางคู่มือกฎลงพื้น ศัตรูในวงห้ามเดินและโดนตี": "Slams a rulebook open on the floor: enemies inside can't move and take damage",
-    "สารานุกรมกฎ": "Rule Encyclopedia", "กางทีละหลายเล่ม วงใหญ่ ห้ามเดินนานขึ้น": "Several books at once, bigger zones, longer holds",
+    "เปิดหน้ากฎ": "Rule Page", "กางคู่มือกฎลงพื้น ศัตรูในวงเดินช้าลงและโดนตี": "Slams a rulebook open on the floor: enemies inside slow down and take damage",
+    "สารานุกรมกฎ": "Rule Encyclopedia", "กางทีละหลายเล่ม วงใหญ่ ช้านานขึ้น": "Several books at once, bigger zones that last longer",
     "ข้ามตา": "Skip Turn", "พลิกนาฬิกาทราย ศัตรูรอบตัวโดนข้ามตา หยุดนิ่งเป็นจังหวะ": "Flips the hourglass: nearby enemies lose their turn and freeze in pulses",
     "หยุดเวลา": "Time Stop", "วงใหญ่ขึ้นมาก หยุดนิ่งนานขึ้น": "A much bigger ring that holds them longer",
     "อัศวินกระโดด": "Leaping Knight", "อัศวินกระโดดตัว L ไปทับศัตรู": "A knight leaps in an L to stomp enemies",
@@ -125,6 +128,8 @@
     "หน้าตายใจดวง": "Poker Luck", "คริ +5% หลบ +5%": "+5% crit, +5% dodge",
     "อ่านกฎแล้วลุย": "Read Then Charge", "ระยะอาวุธ +10% เลือด +10%": "+10% weapon reach, +10% HP",
     "ท้าประจำวัน": "Daily challenge",
+    "หมากพ่อมด": "Wizard Meeple",
+    "🧙 หมากพ่อมดเรียกฟ้าผ่า! เห็นวงเหลืองให้รีบหลบ": "🧙 Wizard meeples call lightning! Get out of the yellow circles",
     "🌈 ศัตรูสีรุ้งโผล่มา! อึดมาก แต่ปราบได้แต้มเพียบ": "🌈 A rainbow enemy appeared! Very tough, but drops loads of XP",
     "🌈 แต้มเพียบ!": "🌈 Loads of XP!",
     "เร็วๆ นี้": "Coming soon",

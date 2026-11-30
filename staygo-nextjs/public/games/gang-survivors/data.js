@@ -9,6 +9,8 @@ window.GS = window.GS || {};
   GS.CONFIG = {
     player: { r: 14, speed: 150, hp: 120, regen: 0.2, iframes: 0.6, magnet: 70, pickup: 20, crit: 0.05, critMul: 2, dodge: 0, xp: 1 },
     xpNeed: (lv) => Math.round(9 + lv * 6 + lv * lv * 0.45), // xp to go from lv to lv+1
+    // solid things lying on the table: the player and normal enemies can't walk through (bosses can)
+    obstacles: { chunk: 384, clear: 200, kinds: ['box', 'dice', 'books', 'meeple', 'cards'], r: [26, 50], squash: 1.6 },
     enemyCap: 600,
     surgeEvery: 300, // every 5 minutes the spawn rate doubles again (×2 at 5:00, ×4 at 10:00, …)
     maxRate: 40, // spawns per second never go above this
@@ -23,7 +25,7 @@ window.GS = window.GS || {};
     bossEnrage: 90, // seconds before a boss gets angry
     bossSpawnMul: 0.35, // normal spawns while a boss is up
     bossLapMul: 1.8, // boss HP × this per 30-minute lap
-    rules: { first: 75, every: 90, warn: 3, dur: 30, keeperEvery: 15, xpPerRisk: 0.25, surviveHeal: 0.15 }, // pick 1 of 2 rule cards; riskier = more XP
+    rules: { first: 75, every: 90, warn: 3, dur: 30, keeperEvery: 15, xpPerRisk: 0.25, surviveHeal: 0.15 }, // a random rule flips in every 90 s; riskier = more XP
     buddy: { share: 0.5, every: 30, power: 0.5 }, // the table buddy gives half their passive and casts a half-power special every 30 s
     // rainbow elites: one every so often (70 s at first, down to 40 s by minute 20, ±20%), never during a boss
     elite: { first: 60, every: [70, 40], rampMin: 20, hp: 14, dmg: 2, speed: 1.12, size: 1.4, xpLevels: 1 },

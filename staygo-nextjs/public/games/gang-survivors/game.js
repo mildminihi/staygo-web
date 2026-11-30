@@ -151,6 +151,43 @@
   const minutes = () => S.t / 60;
   const ruleOn = (id) => S.rule && S.rule.on && S.rule.id === id;
   const sizeMul = () => (ruleOn('tiny') ? 0.62 : 1);
+  /* ---------- obstacles on the table (fixed per map chunk, the same for everyone) ---------- */
+  const OB = CONFIG.obstacles;
+  const obsCache = new Map();
+  function chunkObs(cx, cy) {
+    const k = cx + ',' + cy;
+    let list = obsCache.get(k);
+    if (list) return list;
+    if (obsCache.size > 600) obsCache.clear();
+    const r = makeRng('obs|' + k);
+    list = [];
+    const roll = r(), n = roll < 0.3 ? 0 : roll < 0.8 ? 1 : 2;
+    for (let i = 0; i < n; i++) {
+      const x = cx * OB.chunk + 50 + r() * (OB.chunk - 100), y = cy * OB.chunk + 50 + r() * (OB.chunk - 100);
+      if (Math.hypot(x, y) < OB.clear) continue;
+      const rad = OB.r[0] + r() * (OB.r[1] - OB.r[0]);
+      if (list.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + rad + 40)) continue;
+      list.push({ obstacle: true, x, y, r: rad, kind: OB.kinds[Math.floor(r() * OB.kinds.length)], flip: r() < 0.5, hue: Math.floor(r() * 4) });
+    }
+    obsCache.set(k, list);
+    return list;
+  }
+  function eachObs(x0, y0, x1, y1, fn) {
+    const c0 = Math.floor(x0 / OB.chunk), c1 = Math.floor(x1 / OB.chunk), r0 = Math.floor(y0 / OB.chunk), r1 = Math.floor(y1 / OB.chunk);
+    for (let cx = c0; cx <= c1; cx++) for (let cy = r0; cy <= r1; cy++) for (const o of chunkObs(cx, cy)) fn(o);
+  }
+  // push a round thing out of any obstacle (footprints are squashed ellipses); returns the push normal if it hit
+  function pushOut(ent, rad) {
+    let hitN = null;
+    eachObs(ent.x - rad - OB.r[1], ent.y - rad - OB.r[1], ent.x + rad + OB.r[1], ent.y + rad + OB.r[1], (o) => {
+      const dx = ent.x - o.x, dy = (ent.y - o.y) * OB.squash, d = Math.hypot(dx, dy), min = o.r + rad;
+      if (d >= min) return;
+      const nx = d > 0.01 ? dx / d : 1, ny = d > 0.01 ? dy / d : 0;
+      ent.x = o.x + nx * min; ent.y = o.y + (ny * min) / OB.squash;
+      hitN = [nx, ny];
+    });
+    return hitN;
+  }
   const ruleXp = () => (S.rule && S.rule.on && S.rule.picked ? 1 + CONFIG.rules.xpPerRisk * S.rule.risk : 1);
 
   /* ---------- spatial hash ---------- */
@@ -204,7 +241,7 @@
     const e = {
       type, def, x, y, hp: def.hp * hpMul, max: def.hp * hpMul, spd: def.speed * spdMul * (0.92 + rnd() * 0.16),
       dmg: def.dmg * (1 + CONFIG.dmgRamp * m), r: def.r, xp: def.xp, flash: 0, flip: false, anim: rnd() * 2,
-      kx: 0, ky: 0, slowF: 0, slowT: 0, t: rnd() * 3, phase: rnd() * 6.28, ht: null, dead: false,
+      kx: 0, ky: 0, slowF: 0, slowT: 0, t: rnd() * 3, phase: rnd() * 6.28, ht: null, dead: false, id: (S.uid = (S.uid || 0) + 1),
     };
     S.enemies.push(e);
     return e;
@@ -383,7 +420,9 @@
     S.bosses = S.bosses.filter((x) => x !== b);
     if (b.segs) b.segs.forEach((s) => { s.dead = true; puff(s.x, s.y - 18, '#fff', 1.2); });
     for (let i = 0; i < 18; i++) dropGem(b.x + (rnd() - 0.5) * 90, b.y + (rnd() - 0.5) * 60, 5);
-    S.chests.push({ x: b.x, y: b.y, t: 0 });
+    const chest = { x: b.x, y: b.y, t: 0 };
+    pushOut(chest, 22);
+    S.chests.push(chest);
     S.hitstop = 0.25; S.shake = 0.6;
     toast(`🏆 ปราบ ${b.bdef.name} แล้ว! ไปเปิดหีบสมบัติ`, 'good');
     sfx('fanfare');
@@ -693,6 +732,8 @@
       e.x += (vx * sp * mul * go + e.kx) * dt;
       e.y += (vy * sp * mul * go + e.ky) * dt;
       e.kx *= 0.86; e.ky *= 0.86;
+      const hn = pushOut(e, e.r * 0.9);
+      if (hn) { const side = e.id % 2 ? 1 : -1; e.x += -hn[1] * side * sp * mul * dt; e.y += hn[0] * side * sp * mul * dt; } // slide along the edge
       if (Math.abs(vx) > 0.1) e.flip = vx > 0;
       // keep the crowd from stacking into one dot
       query(e.x, e.y, e.r * 1.6, (o) => {
@@ -783,7 +824,6 @@
     if (o.kind === 'pup' || o.kind === 'pnew') { const d = PASSIVES[o.id], lv = S.passives[o.id]; return { icon: d.e, title: d.name, tag: lv ? `Lv.${lv + 1}` : tt('ใหม่!'), desc: d.desc }; }
     if (o.kind === 'evo') { const d = WEAPONS[o.id]; return { icon: '✨' + d.e, title: d.evo.name, tag: tt('ร่างใหม่!'), desc: d.evo.desc }; }
     if (o.kind === 'up2') { const d = o.target.kind === 'w' ? WEAPONS[o.target.id] : PASSIVES[o.target.id]; return { icon: '⏫' + d.e, title: d.name, tag: '+2 Lv', desc: tt('อัปเกรดทีเดียว 2 ขั้น') }; }
-    if (o.kind === 'rule') { const d = HOUSE_RULES[o.id]; return { icon: d.e, title: d.name, tag: d.risk ? '🔥'.repeat(d.risk) : tt('ชิล'), desc: `<span>${d.desc}</span> · XP ×${1 + CONFIG.rules.xpPerRisk * d.risk}` }; }
     if (o.kind === 'bigheal') return { icon: '🍰', title: tt('เค้กก้อนโต'), tag: '', desc: tt('ฟื้นเลือดเต็ม และเลือดสูงสุด +15%') };
     return { icon: '🧃', title: tt('พักดื่มน้ำ'), tag: '', desc: tt('ฟื้นเลือด 30%') };
   }
@@ -791,8 +831,8 @@
   function showOffer(kind, options, rolled = 0) {
     const fresh = !S.offer || S.offer.kind !== kind;
     S.offer = { kind, options, rolled };
-    const title = kind === 'chest' ? '🎁 หีบสมบัติบอส! เลือก 1 อย่าง' : kind === 'rule' ? '🃏 จั่วกติกา! เลือก 1 ใบ' : `⬆️ เลเวล ${S.lv}! เลือกพลัง 1 อย่าง`;
-    const sub = kind === 'rule' ? '<small class="gs-picksub">ยิ่งเสี่ยง ยิ่งได้ XP มาก · รอดกติกา 🔥🔥 ขึ้นไปได้ฟื้นเลือด</small>' : '';
+    const title = kind === 'chest' ? '🎁 หีบสมบัติบอส! เลือก 1 อย่าง' : `⬆️ เลเวล ${S.lv}! เลือกพลัง 1 อย่าง`;
+    const sub = '';
     const dice = kind === 'level'
       ? `<button class="gs-dice" data-dice data-sfx="off" ${rolled ? 'disabled' : ''}>${rolled ? `<span>🎲 ทอยได้ ${rolled}:</span> <span>${DICE_RESULT(rolled)}</span>` : '<span>🎲 ทอยเต๋าลุ้นตัวเลือกใหม่</span> <small>3–5 สุ่มใหม่ · 6 ได้ 4 ตัวเลือก</small>'}</button>`
       : '';
@@ -801,7 +841,7 @@
       return `<button class="gs-pickcard k-${o.kind}" data-pick="${i}" data-sfx="off"><span class="gs-pickicon">${v.icon}</span><span class="gs-picktext"><b><span>${v.title}</span> <em>${v.tag}</em></b><small>${v.desc}</small></span></button>`;
     }).join('') + dice;
     el.pick.hidden = false;
-    if (fresh) sfx(kind === 'chest' ? 'fanfare' : kind === 'rule' ? 'shuffle' : 'levelup');
+    if (fresh) sfx(kind === 'chest' ? 'fanfare' : 'levelup');
   }
   function rollDice() {
     if (!S.offer || S.offer.kind !== 'level' || S.offer.rolled) return;
@@ -810,10 +850,14 @@
     track('level_dice', { face });
     showOffer('level', face >= 3 ? levelOptions(face === 6 ? 4 : 3) : S.offer.options, face);
   }
-  function offerRules() {
-    const ids = Object.keys(HOUSE_RULES).filter((r) => r !== S.lastRule);
-    const a = pickR(ids), b = pickR(ids.filter((x) => x !== a));
-    showOffer('rule', [{ kind: 'rule', id: a }, { kind: 'rule', id: b }]);
+  // every R.every seconds a random rule flips in on its own (seeded, so the daily run gets the same rules)
+  function drawRule() {
+    const id = pickR(Object.keys(HOUSE_RULES).filter((r) => r !== S.lastRule));
+    S.rule = { id, on: false, t: CONFIG.rules.warn, dur: CONFIG.rules.dur, risk: HOUSE_RULES[id].risk, picked: true };
+    S.lastRule = id;
+    sfx('flip');
+    track('rule', { id });
+    ruleCard();
   }
   const showLevelUp = () => showOffer('level', levelOptions());
   const openChest = () => showOffer('chest', chestOptions());
@@ -827,7 +871,6 @@
     else if (o.kind === 'pup' || o.kind === 'pnew') upP(o.id);
     else if (o.kind === 'evo') { S.weapons.find((w) => w.id === o.id).evo = true; toast(`✨ ${WEAPONS[o.id].evo.name}!`, 'good'); }
     else if (o.kind === 'up2') { if (o.target.kind === 'w') upW(o.target.id, 2); else upP(o.target.id, 2); }
-    else if (o.kind === 'rule') { const d = HOUSE_RULES[o.id]; S.rule = { id: o.id, on: false, t: CONFIG.rules.warn, dur: CONFIG.rules.dur, risk: d.risk, picked: true }; S.lastRule = o.id; }
     else if (o.kind === 'bigheal') { S.ch = Object.assign({}, S.ch, { stats: Object.assign({}, S.ch.stats, { hpX: (S.ch.stats.hpX || 1) + 0.15 }) }); }
     S.rev++;
     const st = pstats();
@@ -863,9 +906,9 @@
       S.rule = { id, on: false, t: 1.2, dur: R.keeperEvery, risk: 0, picked: false };
       S.keeperNext = S.t + R.keeperEvery + 1.2;
       sfx('flip');
-    } else if (!S.rule && !keeper && S.t >= S.ruleNext - R.warn && !S.offer) {
+    } else if (!S.rule && !keeper && S.t >= S.ruleNext - R.warn) {
       S.ruleNext += R.every;
-      offerRules();
+      drawRule();
     }
     if (ruleOn('nostand') && !S.p.moving) { S.p.hp -= 5 * dt; if (S.p.hp <= 0) { S.p.hp = 0; gameOver(); } }
   }
@@ -951,6 +994,7 @@
     p.mx = mx; p.my = my;
     const speed = st.speed * (ruleOn('speedy') ? 1.35 : 1);
     p.x += mx * speed * dt; p.y += my * speed * dt;
+    pushOut(p, p.r * sizeMul());
     if (Math.abs(mx) > 0.1) p.face = mx > 0 ? 1 : -1;
     p.anim += p.moving ? dt * 8 : 0;
     if (p.inv > 0) p.inv -= dt;
@@ -1041,11 +1085,13 @@
     // everything with feet, sorted by y
     const list = [];
     for (const e of S.enemies) if (!e.dead && Math.abs(e.x - p.x) < hw + 120 && Math.abs(e.y - p.y) < hh + 160) list.push(e);
+    eachObs(p.x - hw - 80, p.y - hh - 40, p.x + hw + 80, p.y + hh + 120, (o) => list.push(o));
     list.push(p);
     if (S.bud) list.push(S.bud);
     if (S.decoy) list.push(S.decoy);
     list.sort((a, b) => a.y - b.y);
     for (const e of list) {
+      if (e.obstacle) { ART.draw(c, ART.obstacle(e.kind, e.hue), e.x, e.y, e.r / 40, e.flip); continue; }
       if (e === p) { drawPlayer(c, sm); continue; }
       if (e === S.bud) { ART.draw(c, ART.character(S.buddy, e.moving ? 1 + (Math.floor(e.anim) % 2) : 0), e.x, e.y, 0.82 * sm, e.face < 0); continue; }
       if (e === S.decoy) { ART.draw(c, ART.proj('decoy'), e.x, e.y, sm, S.p.face < 0); continue; }
@@ -1458,6 +1504,7 @@
     window.__gang = {
       state: () => S, config: CONFIG, weapons: WEAPONS, enemies: ENEMIES, bosses: BOSSES,
       start: (id, daily) => { chosen = id || chosen; startGame(!!daily); }, rollDice, joinBuddy, todayKey, dailyMain,
+      obstaclesNear: (x, y, r) => { const out = []; eachObs(x - r, y - r, x + r, y + r, (o) => out.push(o)); return out; },
       spawn: (type, dx, dy) => spawnEnemy(type, S.p.x + dx, S.p.y + dy),
       elite: (type = 'pawn', dx = 70, dy = -40) => { const e = spawnEnemy(type, S.p.x + dx, S.p.y + dy); makeElite(e); return e; },
       headless: (id, daily) => { BOT = true; newRun(id, daily); W = 400; H = 760; SC = 0.85; },

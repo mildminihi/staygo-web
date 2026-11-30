@@ -325,6 +325,56 @@ window.GS = window.GS || {};
     c.restore();
   }
 
+  /* ---------- table obstacles ---------- */
+  const OB_COL = [['#1a9bf0', '#ffc21a'], ['#e8202a', '#fff3d6'], ['#2bb673', '#ffc21a'], ['#8b5cf6', '#fde68a']];
+  const OBST_DRAW = {
+    box(c, h) {
+      const [main, label] = OB_COL[h];
+      shadow(c, 44, 17);
+      rr(c, -42, -58, 84, 54, 7); fillStroke(c, main, 3);
+      rr(c, -45, -66, 90, 14, 5); fillStroke(c, main, 3);
+      c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(-40, -64, 80, 4);
+      rr(c, -30, -46, 60, 26, 5); fillStroke(c, label, 2);
+      c.fillStyle = INK; c.font = '900 11px "Kanit", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(['PARTY', 'QUEST', 'DUEL', 'TRIVIA'][h], 0, -33);
+    },
+    dice(c, h) {
+      shadow(c, 40, 15);
+      c.save(); c.rotate(h % 2 ? 0.08 : -0.06);
+      rr(c, -36, -74, 72, 72, 14); fillStroke(c, '#fffaf0', 3);
+      c.fillStyle = 'rgba(35,31,32,0.08)'; rr(c, -36, -18, 72, 16, 8); c.fill();
+      const pip = (x, y) => { c.fillStyle = h === 1 ? '#e8202a' : INK; circle(c, x, y, 6.5); c.fill(); };
+      [[-18, -56], [18, -56], [0, -38], [-18, -20], [18, -20]].slice(0, 3 + h).forEach(([x, y]) => pip(x, y));
+      c.restore();
+    },
+    books(c, h) {
+      shadow(c, 42, 16);
+      const cols = [['#7c3aed', '#1a9bf0', '#e8202a'], ['#2bb673', '#ffc21a', '#7c3aed'], ['#e8202a', '#2bb673', '#1a9bf0'], ['#ffc21a', '#8b5cf6', '#2bb673']][h];
+      cols.forEach((col, i) => {
+        const y = -14 - i * 20, w = 82 - i * 8, off = (i % 2 ? 5 : -4);
+        rr(c, -w / 2 + off, y - 18, w, 20, 4); fillStroke(c, col, 2.5);
+        c.fillStyle = '#fef3c7'; c.fillRect(-w / 2 + off + 4, y - 14, w - 8, 4);
+        c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(-w / 2 + off + 8, y - 6, 18, 3);
+      });
+    },
+    meeple(c, h) {
+      const col = ['#e8202a', '#1a9bf0', '#ffc21a', '#2bb673'][h];
+      shadow(c, 38, 14);
+      c.beginPath();
+      c.moveTo(-34, -2); c.lineTo(-16, -34); c.lineTo(-36, -44); c.quadraticCurveTo(-40, -58, -26, -60); c.lineTo(-12, -58);
+      c.quadraticCurveTo(-20, -86, 0, -90); c.quadraticCurveTo(20, -86, 12, -58); c.lineTo(26, -60); c.quadraticCurveTo(40, -58, 36, -44); c.lineTo(16, -34); c.lineTo(34, -2); c.closePath();
+      fillStroke(c, col, 3);
+      c.fillStyle = 'rgba(255,255,255,0.22)'; c.beginPath(); c.ellipse(-6, -76, 6, 9, -0.3, 0, Math.PI * 2); c.fill();
+    },
+    cards(c, h) {
+      shadow(c, 38, 14);
+      for (let i = 5; i >= 0; i--) { rr(c, -30 + i * 1.2, -20 - i * 7, 60, 22, 4); fillStroke(c, i ? '#fffaf0' : ['#e8202a', '#1a9bf0', '#2bb673', '#8b5cf6'][h], 2); }
+      c.save(); c.translate(6, -70); c.rotate(-0.25);
+      rr(c, -16, -22, 32, 44, 4); fillStroke(c, '#fffaf0', 2.2);
+      c.fillStyle = h % 2 ? INK : '#e8202a'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(['♥', '♠', '♦', '♣'][h], 0, 1);
+      c.restore();
+    },
+  };
+
   /* ---------- weapons + pickups ---------- */
   const PROJ_DRAW = {
     dice(c) { rr(c, -6, -6, 12, 12, 3); fillStroke(c, '#fff', 1.6); c.fillStyle = INK; for (const [x, y] of [[-2.6, -2.6], [2.6, 2.6], [0, 0]]) { circle(c, x, y, 1.3); c.fill(); } },
@@ -388,6 +438,8 @@ window.GS = window.GS || {};
   GS.ART = {
     setRes(r) { r = Math.max(1, Math.min(3, Math.round(r * 4) / 4)); if (r !== RES) { RES = r; cache.clear(); } },
     rr, INK,
+    // table obstacles, footprint radius 40 (scaled per obstacle); hue picks one of 4 colour sets
+    obstacle(kind, hue = 0) { return makeSprite('ob:' + kind + hue, [110, 150, 55, 130], (c) => OBST_DRAW[kind](c, hue)); },
     character(ch, frame) {
       const img = images[ch.id];
       if (img && img.complete && img.naturalWidth) {

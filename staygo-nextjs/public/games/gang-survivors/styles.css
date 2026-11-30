@@ -32,17 +32,19 @@
 .gs-best { text-align: center; font-weight: 600; }
 
 /* play: full screen */
-body.gs-playing { overflow: hidden; }
+body.gs-playing { overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #scrPlay[hidden] { display: none; }
-.gs-stage { position: fixed; inset: 0; z-index: 120; background: #86cd80; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.gs-stage { position: fixed; inset: 0; z-index: 120; background: #86cd80; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+.gs-stage * { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .gs-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .gs-xp { position: absolute; left: 0; right: 0; top: 0; height: 8px; background: rgba(35, 31, 32, 0.35); }
 .gs-xp i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1a9bf0, #7dd3fc); transition: width 0.15s; }
 .gs-hud {
-  position: absolute; left: 50%; translate: -50% 0; width: min(760px, calc(100% - 16px)); top: calc(14px + env(safe-area-inset-top)); display: grid; grid-template-columns: auto 1fr auto auto auto;
+  position: absolute; left: 50%; translate: -50% 0; width: min(760px, calc(100% - 16px)); top: calc(14px + env(safe-area-inset-top)); display: grid; grid-template-columns: auto 1fr auto auto auto auto;
   align-items: center; gap: 8px; pointer-events: none;
 }
 .gs-hud > * { pointer-events: auto; }
+.gs-hud .sfx-toggle.inline { width: 38px; height: 38px; border-radius: 12px; box-shadow: 0 2px 0 var(--sg-ink); opacity: 1; font-size: 16px; touch-action: manipulation; }
 .gs-lv {
   padding: 3px 8px; border: 2.5px solid var(--sg-ink); border-radius: 999px; background: var(--sg-yellow);
   font: 700 14px "Fredoka", sans-serif; box-shadow: 0 2px 0 var(--sg-ink);

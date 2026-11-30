@@ -1298,10 +1298,22 @@
   }
 
   /* ---------- input ---------- */
+  // The site-wide 🔊 button floats bottom-left, right where a thumb drags to move.
+  // While playing, park it in the HUD next to pause instead.
+  function soundToHud(on) {
+    try { if (window.SFX && window.SFX.mountToggle) on ? window.SFX.mountToggle(el.stage.querySelector('.gs-hud'), $('pauseBtn')) : window.SFX.mountToggle(); } catch { /* no toggle */ }
+  }
+  // no text selection, callout or magnifier while dragging on the stage
+  const noDefault = (e) => { if (S && S.running && !e.target.closest('button, a, .gs-pick, .gs-pause')) e.preventDefault(); };
+  el.stage.addEventListener('touchstart', noDefault, { passive: false });
+  el.stage.addEventListener('touchmove', noDefault, { passive: false });
+  el.stage.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('selectstart', (e) => { if (document.body.classList.contains('gs-playing')) e.preventDefault(); });
   const keys = new Set();
   const joy = { active: false, id: null, ox: 0, oy: 0, vx: 0, vy: 0 };
   el.cv.addEventListener('pointerdown', (e) => {
     if (!S || !S.running) return;
+    e.preventDefault();
     joy.active = true; joy.id = e.pointerId; joy.ox = e.clientX - el.cv.getBoundingClientRect().left; joy.oy = e.clientY - el.cv.getBoundingClientRect().top; joy.vx = joy.vy = 0;
     try { el.cv.setPointerCapture(e.pointerId); } catch { /* fine */ }
   });
@@ -1370,6 +1382,7 @@
     track('start', { char: id, daily: !!daily });
     newRun(id, key);
     document.body.classList.add('gs-playing');
+    soundToHud(true);
     el.hero.hidden = true; el.select.hidden = true; el.over.hidden = true; el.play.hidden = false;
     el.pause.hidden = true; el.pick.hidden = true; el.rule.hidden = true;
     resize();
@@ -1411,6 +1424,7 @@
     sfx('lose');
     setTimeout(() => {
       document.body.classList.remove('gs-playing');
+      soundToHud(false);
       el.play.hidden = true; el.over.hidden = false; el.hero.hidden = false;
       $('overTime').textContent = fmt(S.t);
       $('overKills').textContent = S.kills;

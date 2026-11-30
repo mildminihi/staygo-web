@@ -108,6 +108,16 @@ export const WEB_GAMES: WebGame[] = [
     beta: true,
   },
   {
+    href: '/games/gang-survivors/',
+    category: 'solo',
+    title: 'แก๊งค์ซ่า ฝ่าบอร์ดเกม!',
+    meta: '1 Player • Survivor แอคชั่น',
+    short: 'เล่นเป็นแก๊ง STAYGO เอาตัวรอดในกล่องบอร์ดเกมยักษ์ให้นานที่สุด!',
+    description: 'เกมแอคชั่นเอาตัวรอดแบบไม่รู้จบ เลือกเล่นเป็นมายด์ จูนเนอร์ นน หยก หรือนาย แต่ละคนมีอาวุธ ของติดตัว และท่าพิเศษไม่เหมือนกัน ลากนิ้วหลบฝูงเบี้ย ลูกเต๋า ไพ่ และจิ๊กซอว์ที่มีชีวิต อาวุธยิงเอง เก็บแต้มเลือกพลังใหม่ บอสมาทุก 10 นาที และกติกาสุดป่วนเปลี่ยนทุก 90 วินาที เล่นได้ทั้งมือถือและคอม',
+    cover: { images: ['/assets/image/gang-survivors-cover-1.webp', '/assets/image/gang-survivors-cover-2.webp'] },
+    beta: true,
+  },
+  {
     href: '/games/ant-raid/',
     category: 'solo',
     title: 'มดบุกโต๊ะ!',

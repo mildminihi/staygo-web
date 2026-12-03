@@ -29,6 +29,14 @@ export const HOME_TOOLS_PER_CATEGORY = 4;
 
 export const TOOLS: Tool[] = [
   {
+    href: '/tools/auction/',
+    category: 'party',
+    icon: '🔨',
+    label: 'เปิดประมูล',
+    description: 'โฮสต์แจกเงินทุกคนเท่ากัน ใส่ของพร้อมรูปและราคา ทุกคนบิดจากมือถือ ไม่มีใครสู้ใน 3 วิได้ไป จบแล้วสรุปว่าใครได้อะไร เหลือเงินเท่าไหร่',
+    isNew: true,
+  },
+  {
     href: '/tools/clue-reveal/',
     category: 'party',
     icon: '🕵️',

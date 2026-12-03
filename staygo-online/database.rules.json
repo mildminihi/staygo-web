@@ -39,7 +39,7 @@
         ".validate": "$code.matches(/^[A-Z2-9]{4}$/)",
         "meta": {
           ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || data.child('hostUid').val() === auth.uid)",
-          ".validate": "newData.hasChildren(['hostUid', 'kind', 'createdAt']) && newData.child('kind').val().matches(/^(buzzer|vote|speed-draw|secret-roles|adventure|scribble-spy)$/)"
+          ".validate": "newData.hasChildren(['hostUid', 'kind', 'createdAt']) && newData.child('kind').val().matches(/^(buzzer|vote|speed-draw|secret-roles|adventure|scribble-spy|auction)$/)"
         },
         "players": {
           "$uid": {
@@ -137,6 +137,25 @@
           "$game": {
             ".write": "auth != null && !data.exists() && (root.child('live').child($code).child('state').child('game').val() + '') === $game && root.child('live').child($code).child('state').child('phase').val() === 'guess' && root.child('liveRoles').child($code).child(auth.uid).child('spy').val() === true",
             ".validate": "newData.hasChildren(['text', 't']) && newData.child('text').isString() && newData.child('text').val().length <= 40 && newData.child('t').val() === now"
+          }
+        },
+        "high": {
+          ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+          "$item": {
+            ".write": "auth != null && root.child('live').child($code).child('players').child(auth.uid).exists() && root.child('live').child($code).child('state').child('open').val() === true && (root.child('live').child($code).child('state').child('cur').child('id').val() + '') === $item && (!data.exists() || (data.child('t').val() + root.child('live').child($code).child('state').child('cd').val() > now && data.child('uid').val() !== auth.uid && (root.child('live').child($code).child('state').child('cur').child('buy').val() === 0 || data.child('amount').val() < root.child('live').child($code).child('state').child('cur').child('buy').val())))",
+            ".validate": "newData.hasChildren(['uid', 'amount', 't']) && newData.child('uid').val() === auth.uid && newData.child('t').val() === now && newData.child('amount').isNumber() && newData.child('amount').val() % 1 === 0 && ((!root.child('live').child($code).child('state').child('spent').child(auth.uid).exists() && newData.child('amount').val() <= root.child('live').child($code).child('state').child('budget').val()) || (root.child('live').child($code).child('state').child('spent').child(auth.uid).exists() && newData.child('amount').val() + root.child('live').child($code).child('state').child('spent').child(auth.uid).val() <= root.child('live').child($code).child('state').child('budget').val())) && ((!data.exists() && newData.child('amount').val() >= root.child('live').child($code).child('state').child('cur').child('start').val()) || (data.exists() && newData.child('amount').val() >= data.child('amount').val() + root.child('live').child($code).child('state').child('cur').child('step').val()))",
+            "uid": {
+              ".validate": true
+            },
+            "amount": {
+              ".validate": true
+            },
+            "t": {
+              ".validate": true
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "$other": {

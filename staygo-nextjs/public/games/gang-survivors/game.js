@@ -100,7 +100,7 @@
       ch, t: 0, running: true, paused: false, offer: null, offerQueue: 0, rev: 1, st: null, statRev: 0,
       p: { x: 0, y: 0, hp: 1, r: CONFIG.player.r, inv: 0, face: 1, moving: false, anim: 0, mx: 0, my: 0 },
       weapons: [], passives: {}, lv: 1, xp: 0, need: CONFIG.xpNeed(1), kills: 0, bossKills: 0, charge: 0,
-      enemies: [], eproj: [], proj: [], gems: [], fx: [], texts: [], chests: [], marks: [],
+      enemies: [], eproj: [], proj: [], gems: [], fx: [], texts: [], chests: [], potions: [], potionNext: CONFIG.potion.every, marks: [],
       rule: null, ruleNext: CONFIG.rules.first, lastRule: null,
       bossNext: CONFIG.bossEvery, bossNum: 0, bosses: [],
       spawnAcc: 0, events: new Set(), specialUses: 0, specialCd: 0, freezeT: 0, slowT: 0, invulnT: 0, decoy: null,
@@ -782,6 +782,29 @@
       if (Math.hypot(p.x - c.x, p.y - c.y) < 34) { c.dead = true; openChest(); }
     }
     S.chests = S.chests.filter((c) => !c.dead);
+    // 🧪 a healing bottle every 2 minutes, dropped at a random spot near you
+    const P = CONFIG.potion;
+    if (S.t >= S.potionNext) {
+      S.potionNext += P.every;
+      const a = rnd() * Math.PI * 2, r = P.near[0] + rnd() * (P.near[1] - P.near[0]);
+      const pot = { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, t: 0 };
+      pushOut(pot, 14);
+      S.potions.push(pot);
+      toast('🧪 ขวดยาเติมเลือดหล่นมา! รีบไปเก็บ', 'good');
+      sfx('ding');
+    }
+    for (const b of S.potions) {
+      b.t += dt;
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 30) {
+        b.dead = true;
+        const heal = Math.round(st.maxHp * P.heal);
+        S.p.hp = Math.min(st.maxHp, S.p.hp + heal);
+        text(p.x, p.y - 40, `+${heal}`, '#2bb673', true);
+        puff(b.x, b.y - 10, '#86efac', 1);
+        sfx('select');
+      }
+    }
+    S.potions = S.potions.filter((b) => !b.dead);
   }
   function gainXp(v) {
     S.xp += v * pstats().xpX * (ruleOn('double') ? 2 : 1) * ruleXp();
@@ -1120,6 +1143,7 @@
     // gems + chests
     for (const g of S.gems) ART.draw(c, ART.proj(g.v >= 5 ? 'gem5' : g.v >= 2 ? 'gem2' : 'gem1'), g.x, g.y);
     for (const ch of S.chests) { ART.draw(c, ART.proj('chest'), ch.x, ch.y + Math.sin(ch.t * 4) * 2, 1.4); }
+    for (const b of S.potions) { ART.draw(c, ART.proj('potion'), b.x, b.y + Math.sin(b.t * 4) * 2, 1.3); }
     // everything with feet, sorted by y
     const list = [];
     for (const e of S.enemies) if (!e.dead && Math.abs(e.x - p.x) < hw + 120 && Math.abs(e.y - p.y) < hh + 160) list.push(e);
@@ -1215,7 +1239,7 @@
     }
     c.globalAlpha = 1;
     // off-screen arrows to bosses / chests
-    const marks = [...S.bosses.map((b) => [b.x, b.y, '#e8202a']), ...S.chests.map((ch) => [ch.x, ch.y, '#ffc21a'])];
+    const marks = [...S.bosses.map((b) => [b.x, b.y, '#e8202a']), ...S.chests.map((ch) => [ch.x, ch.y, '#ffc21a']), ...S.potions.map((b) => [b.x, b.y, '#2bb673'])];
     for (const [x, y, col] of marks) {
       if (Math.abs(x - p.x) < hw - 20 && Math.abs(y - p.y + 20) < hh - 20) continue;
       const a = Math.atan2(y - p.y, x - p.x), ex = p.x + Math.cos(a) * (hw - 28), ey = p.y - 20 + Math.sin(a) * (hh - 28);

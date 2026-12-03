@@ -29,6 +29,7 @@ window.GS = window.GS || {};
     buddy: { share: 0.5, every: 30, power: 0.5 }, // the table buddy gives half their passive and casts a half-power special every 30 s
     // rainbow elites: one every so often (70 s at first, down to 40 s by minute 20, ±20%), never during a boss
     elite: { first: 60, every: [70, 40], rampMin: 20, hp: 14, dmg: 2, speed: 1.12, size: 1.4, xpLevels: 1 },
+    potion: { every: 120, heal: 0.4, near: [130, 230] }, // a healing bottle drops somewhere near you every 2 minutes
     specialKills: 70, // kills to charge the first special
     specialGrowth: 0.6, // each use needs this much more (70, 112, 154, …)
     specialCooldown: 20, // and at least this many seconds between uses
@@ -155,13 +156,13 @@ window.GS = window.GS || {};
     { rate: 2.0, mix: { pawn: 0.8, card: 0.2 } },
     { rate: 2.6, mix: { pawn: 0.6, card: 0.2, die: 0.2 }, event: 'swarm' },
     { rate: 3.2, mix: { pawn: 0.5, card: 0.2, die: 0.15, jigsaw: 0.15 }, event: 'ring' },
-    { rate: 3.7, mix: { pawn: 0.45, card: 0.15, die: 0.15, jigsaw: 0.15, timer: 0.1, wizard: 0.06 } },
-    { rate: 4.1, mix: { pawn: 0.42, card: 0.15, die: 0.15, jigsaw: 0.12, timer: 0.1, sheet: 0.06, wizard: 0.07 } },
-    { rate: 4.4, mix: { pawn: 0.4, card: 0.15, die: 0.15, jigsaw: 0.1, timer: 0.1, sheet: 0.1, wizard: 0.08 }, event: 'ring' },
-    { rate: 4.7, mix: { pawn: 0.35, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08, wizard: 0.08 } },
-    { rate: 5.3, mix: { pawn: 0.3, card: 0.2, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08, wizard: 0.08 } },
-    { rate: 5.9, mix: { pawn: 0.3, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.09, wizard: 0.08 }, event: 'swarm' },
-    { rate: 6.5, mix: { pawn: 0.28, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.11, wizard: 0.08 } },
+    { rate: 3.7, mix: { pawn: 0.45, card: 0.15, die: 0.15, jigsaw: 0.15, timer: 0.1, wizard: 0.03 } },
+    { rate: 4.1, mix: { pawn: 0.42, card: 0.15, die: 0.15, jigsaw: 0.12, timer: 0.1, sheet: 0.06, wizard: 0.035 } },
+    { rate: 4.4, mix: { pawn: 0.4, card: 0.15, die: 0.15, jigsaw: 0.1, timer: 0.1, sheet: 0.1, wizard: 0.04 }, event: 'ring' },
+    { rate: 4.7, mix: { pawn: 0.35, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08, wizard: 0.04 } },
+    { rate: 5.3, mix: { pawn: 0.3, card: 0.2, die: 0.12, jigsaw: 0.12, timer: 0.1, sheet: 0.08, token: 0.08, wizard: 0.04 } },
+    { rate: 5.9, mix: { pawn: 0.3, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.09, wizard: 0.04 }, event: 'swarm' },
+    { rate: 6.5, mix: { pawn: 0.28, card: 0.15, die: 0.12, jigsaw: 0.12, timer: 0.12, sheet: 0.1, token: 0.11, wizard: 0.04 } },
   ];
 
   GS.HOUSE_RULES = {

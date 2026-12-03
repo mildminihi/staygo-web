@@ -134,6 +134,7 @@
     "🧙 หมากพ่อมดเรียกฟ้าผ่า! เห็นวงเหลืองให้รีบหลบ": "🧙 Wizard meeples call lightning! Get out of the yellow circles",
     "🌈 ศัตรูสีรุ้งโผล่มา! อึดมาก แต่ปราบได้แต้มเพียบ": "🌈 A rainbow enemy appeared! Very tough, but drops loads of XP",
     "🌈 แต้มเพียบ!": "🌈 Loads of XP!",
+    "🧪 ขวดยาเติมเลือดหล่นมา! รีบไปเก็บ": "🧪 A healing potion dropped! Go grab it",
     "เร็วๆ นี้": "Coming soon",
     "ตัวละครลับ เร็วๆ นี้": "Secret character, coming soon",
     "🔒 ตัวละครลับ": "🔒 Secret character",

@@ -405,6 +405,15 @@ window.GS = window.GS || {};
       c.beginPath(); c.moveTo(-16, -22); c.quadraticCurveTo(0, -36, 16, -22); c.closePath(); fillStroke(c, '#d97706', 2);
       rr(c, -3, -20, 6, 8, 1.5); fillStroke(c, '#ffc21a', 1.5);
     },
+    potion(c) {
+      shadow(c, 10, 3);
+      // a round red bottle with a cork and a heart
+      c.beginPath(); c.arc(0, -10, 8.5, 0, Math.PI * 2); fillStroke(c, '#e8202a', 1.8);
+      rr(c, -3.5, -24, 7, 7, 1.5); fillStroke(c, '#fde7e7', 1.6);
+      rr(c, -3, -28, 6, 4, 1); fillStroke(c, '#b45309', 1.4);
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -6); c.bezierCurveTo(-6, -10, -3, -15, 0, -12); c.bezierCurveTo(3, -15, 6, -10, 0, -6); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.ellipse(-4, -13, 1.6, 3, -0.5, 0, Math.PI * 2); c.fill();
+    },
     decoy(c) { c.globalAlpha = 0.85; drawCharacter(c, { skin: '#e5e7eb', hair: '#9ca3af', hairStyle: 'spiky', shirt: '#d1d5db', pants: '#9ca3af', acc: 'cap', accColor: '#6b7280' }, 0); },
   };
   function gem(c, color, s) {
@@ -455,7 +464,7 @@ window.GS = window.GS || {};
       return makeSprite('b:dragon' + frame, [64, 80, 32, 72], (c) => BOSS_DRAW.dragonHead(c, frame));
     },
     segment(face) { return makeSprite('seg' + face, [44, 48, 22, 44], (c) => drawDragonSegment(c, face)); },
-    proj(kind) { return makeSprite('p:' + kind, kind === 'knight' || kind === 'chest' ? [40, 48, 20, 44] : kind === 'decoy' ? [60, 80, 30, 74] : kind === 'bookOpen' ? [40, 30, 20, 15] : [24, 24, 12, 12], (c) => PROJ_DRAW[kind](c)); },
+    proj(kind) { return makeSprite('p:' + kind, kind === 'knight' || kind === 'chest' ? [40, 48, 20, 44] : kind === 'potion' ? [24, 34, 12, 31] : kind === 'decoy' ? [60, 80, 30, 74] : kind === 'bookOpen' ? [40, 30, 20, 15] : [24, 24, 12, 12], (c) => PROJ_DRAW[kind](c)); },
     has: (kind) => !!PROJ_DRAW[kind],
     enemyTypes: () => Object.keys(ENEMY_DRAW),
     draw(c, s, x, y, scale = 1, flip = false, flash = false, rot = 0) {

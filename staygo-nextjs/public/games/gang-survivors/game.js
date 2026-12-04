@@ -1520,18 +1520,44 @@
     c.fillStyle = '#1a9bf0'; fitText(c, 'staygoch.com/games/gang-survivors', CX, 1245, Wc - 200, `600 {s}px ${num}`, 40);
     return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
   }
-  const sheet = { el: $('shareSheet'), img: $('shareImg'), go: $('shareGo'), save: $('shareSave'), copy: $('shareCopy'), url: '', file: null };
+  const sheet = { el: $('shareSheet'), img: $('shareImg'), go: $('shareGo'), save: $('shareSave'), copy: $('shareCopy'), hint: $('shareHint'), url: '', file: null };
   async function openShare() {
     track('share_open');
-    sheet.el.hidden = false; sheet.img.removeAttribute('src'); sheet.el.classList.add('loading');
+    sheet.el.hidden = false; sheet.img.removeAttribute('src'); sheet.file = null; sheet.el.classList.add('loading');
     sheet.copy.textContent = tt('คัดลอกข้อความ 📋');
     if (sheet.url) URL_.revokeObjectURL(sheet.url);
     const blob = await drawCard();
     sheet.url = URL_.createObjectURL(blob);
-    sheet.img.src = sheet.url; sheet.save.href = sheet.url; sheet.save.download = `staygo-gang-survivors-${S.ch.id}-${Math.floor(S.t)}s.png`;
+    // the preview is a data: URL so a long-press can save it even where blob: images can't be saved (in-app browsers)
+    sheet.img.src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(sheet.url); r.readAsDataURL(blob); });
+    sheet.save.href = sheet.url; sheet.save.download = `staygo-gang-survivors-${S.ch.id}-${Math.floor(S.t)}s.png`;
     sheet.el.classList.remove('loading');
+    sheet.hint.hidden = !IN_APP;
     sheet.file = new File([blob], sheet.save.download, { type: 'image/png' });
-    sheet.go.hidden = !(navigator.canShare && navigator.canShare({ files: [sheet.file] }));
+    sheet.go.hidden = !canShareFile(sheet.file);
+  }
+  // Where the page is open decides how the image can leave it:
+  // - LINE / Facebook / IG / TikTok and other Android WebViews ignore downloads, so the person long-presses the preview.
+  // - iPhone puts downloads in Files, so its share sheet ("Save Image" → Photos) is used instead.
+  // - Android Chrome and computers download the file.
+  const UA = navigator.userAgent;
+  const IN_APP = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Twitter|MicroMessenger|; wv\)/i.test(UA);
+  const IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const canShareFile = (f) => !IN_APP && !!(navigator.canShare && navigator.canShare({ files: [f] }));
+  async function saveImage(e) {
+    if (!sheet.file) { e.preventDefault(); return; }
+    if (IN_APP) {
+      e.preventDefault(); track('share', { share_type: 'save_hint' });
+      sheet.hint.hidden = false; sheet.hint.classList.remove('flash'); void sheet.hint.offsetWidth; sheet.hint.classList.add('flash');
+      sheet.img.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    if (IOS && canShareFile(sheet.file)) {
+      e.preventDefault(); track('share', { share_type: 'save_ios' });
+      try { await navigator.share({ files: [sheet.file] }); } catch { /* closed */ }
+      return;
+    }
+    track('share', { share_type: 'save' }); // the link's own download does the rest
   }
   const URL_ = window.URL;
 
@@ -1568,7 +1594,7 @@
   $('shareBtn').addEventListener('click', openShare);
   sheet.go.addEventListener('click', async () => { track('share', { share_type: 'image' }); try { await navigator.share({ files: [sheet.file], text: shareText() }); } catch { /* cancelled */ } });
   sheet.copy.addEventListener('click', async () => { track('share', { share_type: 'text' }); try { await navigator.clipboard.writeText(shareText()); sheet.copy.textContent = tt('คัดลอกแล้ว ✓'); } catch { /* blocked */ } });
-  sheet.save.addEventListener('click', () => track('share', { share_type: 'save' }));
+  sheet.save.addEventListener('click', saveImage);
   $('shareClose').addEventListener('click', () => { sheet.el.hidden = true; });
   sheet.el.addEventListener('click', (e) => { if (e.target === sheet.el) sheet.el.hidden = true; });
   addEventListener('resize', () => { if (!el.play.hidden) resize(); });

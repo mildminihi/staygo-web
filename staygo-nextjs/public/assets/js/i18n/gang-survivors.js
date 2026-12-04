@@ -174,6 +174,7 @@
     "กำลังสร้างการ์ด…": "Making your card…",
     "แชร์รูป 📤": "Share image 📤",
     "บันทึกรูป ⬇️": "Save image ⬇️",
+    "👆 กดค้างที่รูป แล้วเลือก \"บันทึกรูปภาพ\"": "👆 Press and hold the image, then choose \"Save image\"",
     "คัดลอกข้อความ 📋": "Copy text 📋",
     "คัดลอกแล้ว ✓": "Copied ✓",
     "ปิด": "Close",

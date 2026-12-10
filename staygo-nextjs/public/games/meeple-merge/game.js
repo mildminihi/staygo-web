@@ -781,7 +781,7 @@
     window.__mm = {
       state: () => G, start: startGame, step: (n = 120) => { for (let i = 0; i < n; i++) { step(STEP); tick(STEP); } },
       add: (tier, x, y) => addBody(tier, x, y), drop: (x) => { G.aim = x; G.cd = 0; drop(); },
-      power: (p, n = 1) => { G.pow[p] += n; hud(); }, end: endGame, TIERS, JUNK,
+      power: (p, n = 1) => { G.pow[p] += n; hud(); }, end: endGame, TIERS, JUNK, drawPiece,
     };
   }
 })();

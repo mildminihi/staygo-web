@@ -56,6 +56,7 @@
     'ant-raid': ['marvel-united-spiderman', 'here-to-slay', 'quest-master-new-era'],
     'gang-survivors': ['here-to-slay', 'marvel-united-spiderman', 'get-bit'],
     'meeple-merge': ['get-bit', 'hot-streak', 'sitting-ducks'],
+    'blind-draw': ['art-frenzy', 'hues-and-cues', 'name-it'],
     // tools
     'lucky-draw': ['ito', 'perudo', 'hues-and-cues'],
     'short-straw': ['sitting-ducks', 'get-bit', 'perudo'],

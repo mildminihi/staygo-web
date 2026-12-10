@@ -36,6 +36,8 @@ window.GS = window.GS || {};
     maxWeapons: 5,
     maxPassives: 4,
     maxLevel: 5,
+    missions: { first: 40, gap: 55 }, // a mini mission every so often (never during a boss); clear it for a reward pick
+    comboLv: 3, // both items need this level before their combo can be picked
   };
 
   // Looks: all guys. Glasses = นาย · shirts: มายด์ yellow, จูนเนอร์ green, นน blue, หยก red, นาย purple. hair: short | spiky | curly | bun | long | bob | bowl | quiff | swept | side | fringe · eyes: (round) | narrow | sleepy · beard: goatee | mustache · acc: glasses | tinted | shadesUp | cap | headband | none
@@ -50,9 +52,9 @@ window.GS = window.GS || {};
     {
       id: 'junior', name: 'จูนเนอร์', role: 'สายอ่านกฎ', icon: '📖',
       look: { skin: '#e6b48a', hair: '#14100d', hairStyle: 'side', shirt: '#2bb673', pants: '#2b2b33', acc: 'shadesUp', accColor: '#231f20' },
-      stats: { xpX: 1.2 }, passive: 'ได้ XP มากขึ้น 20%',
+      stats: { xpX: 1.12 }, passive: 'ได้ XP มากขึ้น 12%',
       weapon: 'books',
-      special: { id: 'newrule', e: '📢', name: 'อ่านกฎใหม่!', desc: 'ผลักทุกตัวกระเด็น แล้วทุกอย่างช้าลง 6 วิ' },
+      special: { id: 'newrule', e: '📢', name: 'อ่านกฎใหม่!', desc: 'ผลักทุกตัวกระเด็น แล้วทุกอย่างช้าลง 4 วิ' },
     },
     {
       id: 'non', name: 'นน', role: 'สายบลัฟ', icon: '🃏',
@@ -93,9 +95,9 @@ window.GS = window.GS || {};
     },
     books: {
       e: '📖', name: 'เปิดหน้ากฎ', desc: 'กางคู่มือกฎลงพื้น ศัตรูในวงเดินช้าลงและโดนตี', kind: 'rulezone',
-      base: { dmg: 26, cd: 2.0, count: 2, radius: 70, slow: 0.5, dur: 1.6, reach: 300 },
-      lv: [{ count: 1 }, { dmgX: 1.3, radius: 10 }, { dur: 0.4, cdX: 0.85 }, { count: 1, dmgX: 1.3 }],
-      evo: { name: 'สารานุกรมกฎ', desc: 'กางทีละหลายเล่ม วงใหญ่ ช้านานขึ้น', mods: { count: 2, radius: 20, dur: 0.6, slow: 0.15, dmgX: 1.4 } },
+      base: { dmg: 22, cd: 2.1, count: 2, radius: 68, slow: 0.42, dur: 1.5, reach: 300 },
+      lv: [{ count: 1 }, { dmgX: 1.25, radius: 8 }, { dur: 0.3, cdX: 0.9 }, { count: 1, dmgX: 1.25 }],
+      evo: { name: 'สารานุกรมกฎ', desc: 'กางทีละหลายเล่ม วงใหญ่ ช้านานขึ้น', mods: { count: 1, radius: 16, dur: 0.5, slow: 0.1, dmgX: 1.35 } },
     },
     hourglass: {
       e: '⏳', name: 'ข้ามตา', desc: 'พลิกนาฬิกาทราย ศัตรูรอบตัวโดนข้ามตา หยุดนิ่งเป็นจังหวะ', kind: 'pulse',
@@ -127,6 +129,37 @@ window.GS = window.GS || {};
       lv: [{ count: 2 }, { dmgX: 1.3 }, { radius: 10, count: 1 }, { dmgX: 1.3, cdX: 0.85 }],
       evo: { name: 'โรงหนัง', desc: 'ป๊อปคอร์นถล่มทั้งจอ', mods: { count: 6, radius: 12, dmgX: 1.3 } },
     },
+  };
+
+  // combos: once both items reach Lv.comboLv, a combo card can show up in level-ups and boss chests
+  // ids are weapon or passive ids; the effect itself lives in game.js (look for combo('<id>'))
+  GS.COMBOS = {
+    lucky: { a: 'dice', b: 'crit', e: '🍀', name: 'เต๋านำโชค', desc: 'ลูกเต๋าที่ติดคริจะระเบิดตูมรอบตัวที่โดน' },
+    tailwind: { a: 'cards', b: 'speed', e: '🌪️', name: 'ไพ่ตามลม', desc: 'ปาไพ่ไปด้านหลังพร้อมกันอีกชุด' },
+    library: { a: 'books', b: 'area', e: '📚', name: 'ห้องสมุดกฎ', desc: 'ตอนกางหน้ากฎ ศัตรูในวงยืนนิ่ง 0.8 วิ' },
+    rewind: { a: 'hourglass', b: 'cooldown', e: '🔁', name: 'นาฬิกาเดินย้อน', desc: 'พลิกนาฬิกาซ้ำอีกรอบ วงใหญ่กว่าเดิม' },
+    goldrush: { a: 'coin', b: 'magnet', e: '💰', name: 'เหรียญดูดทรัพย์', desc: 'ระเบิดเหรียญดูดแต้มรอบๆ เข้าหาตัวเรา' },
+    lifebell: { a: 'buzzer', b: 'hp', e: '💗', name: 'กริ่งเติมพลัง', desc: 'ศัตรูทุกตัวที่โดนคลื่นกริ่ง ฟื้นเลือดให้เรา 1' },
+    quake: { a: 'knight', b: 'area', e: '🌋', name: 'ม้าศึกสะเทือนโต๊ะ', desc: 'อัศวินลงพื้นแล้วเกิดคลื่นกระแทกวงกว้าง' },
+    butter: { a: 'popcorn', b: 'cooldown', e: '🧈', name: 'ป๊อปคอร์นเนยเยิ้ม', desc: 'ป๊อปคอร์นที่แตกทิ้งเนยลื่น ศัตรูเดินช้า 2 วิ' },
+    casino: { a: 'dice', b: 'coin', e: '🎰', name: 'คาสิโนแตก', desc: 'ทุก 7 วิ ลูกเต๋ายักษ์ตกถล่มรอบตัว' },
+    rulebell: { a: 'books', b: 'buzzer', e: '🤫', name: 'ห้ามส่งเสียง!', desc: 'คลื่นกริ่งทิ้งหน้ากฎไว้ที่ปลายคลื่น' },
+  };
+
+  // mini missions: n = a + b·minutes for the counted ones, t = seconds to finish
+  GS.MISSIONS = {
+    kills: { e: '⚔️', name: 'ล่าให้ไว', t: 20, n: [35, 14] },
+    gems: { e: '💎', name: 'เก็บแต้มรัวๆ', t: 20, n: [25, 9] },
+    nohit: { e: '🛡️', name: 'ไม่โดนสักที', t: 15 },
+    move: { e: '🏃', name: 'ห้ามหยุดเดิน', t: 20, still: 1 },
+  };
+
+  // labels for the numbers shown on level-up cards; fmt: int | sec | pct (0.4 → 40%) | x (×3); hide: not worth showing
+  GS.STAT_LABELS = {
+    dmg: ['ดาเมจ', 'int'], count: ['จำนวน', 'x'], cd: ['คูลดาวน์', 'sec'], tick: ['จังหวะ', 'sec'], bounce: ['เด้ง', 'int'], pierce: ['ทะลุ', 'int'],
+    radius: ['วง', 'int'], slow: ['ทำให้ช้า', 'pct'], dur: ['นาน', 'sec'], stun: ['หยุดนิ่ง', 'sec'], boom: ['โอกาสระเบิด', 'pct'], boomR: ['วงระเบิด', 'int'],
+    push: ['แรงผลัก', 'int'], rings: ['คลื่น', 'x'], spread: ['มุมกว้าง', 'deg'], reach: ['ระยะ', 'int'], speed: ['ความเร็ว', 'int', 'hide'], life: ['', 'sec', 'hide'],
+    maxHp: ['เลือดสูงสุด', 'int'], pspeed: ['เดินเร็ว', 'int'], magnet: ['ระยะดูดแต้ม', 'int'], crit: ['คริ', 'pct'], cdX: ['คูลดาวน์อาวุธ', 'pctx'], areaX: ['วงอาวุธ', 'pctx'],
   };
 
   GS.PASSIVES = {
@@ -179,7 +212,7 @@ window.GS = window.GS || {};
   // table buddies: any pair works; these pairs also get a named combo (first draft, edit freely)
   GS.DUOS = [
     { pair: ['mild', 'yok'], name: 'จับจังหวะเสี่ยงดวง', desc: 'คริ +5% อาวุธพร้อมเร็วขึ้น 5%', mods: { crit: 0.05, cdX: -0.05 } },
-    { pair: ['junior', 'non'], name: 'กฎกับบลัฟ', desc: 'หลบ +5% XP +10%', mods: { dodge: 0.05, xpX: 0.1 } },
+    { pair: ['junior', 'non'], name: 'กฎกับบลัฟ', desc: 'หลบ +5% XP +5%', mods: { dodge: 0.05, xpX: 0.05 } },
     { pair: ['mild', 'nai'], name: 'บุกไวไม่รอใคร', desc: 'เดินเร็ว +8% เลือด +10%', mods: { speedX: 0.08, hpX: 0.1 } },
     { pair: ['non', 'yok'], name: 'หน้าตายใจดวง', desc: 'คริ +5% หลบ +5%', mods: { crit: 0.05, dodge: 0.05 } },
     { pair: ['junior', 'nai'], name: 'อ่านกฎแล้วลุย', desc: 'ระยะอาวุธ +10% เลือด +10%', mods: { areaX: 0.1, hpX: 0.1 } },

@@ -9,9 +9,10 @@
  */
 (() => {
   'use strict';
-  const { CONFIG, CHARACTERS, WEAPONS, PASSIVES, ENEMIES, TIMELINE, HOUSE_RULES, BOSSES, FATE, DUOS, ART } = window.GS;
+  const { CONFIG, CHARACTERS, WEAPONS, PASSIVES, COMBOS, MISSIONS, STAT_LABELS, ENEMIES, TIMELINE, HOUSE_RULES, BOSSES, FATE, DUOS, ART } = window.GS;
   const STEP = 1 / 60;
   const BEST_KEY = 'staygo-gang-best';
+  const BOOK_KEY = 'staygo-gang-combos'; // combos this device has ever found, for the combo book
   const URL = 'https://www.staygoch.com/games/gang-survivors/';
 
   /* ---------- helpers ---------- */
@@ -29,6 +30,7 @@
   };
   const track = (action, extra) => { if (typeof window.gtag === 'function' && !BOT) window.gtag('event', 'gang_survivors', Object.assign({ game_action: action }, extra || {})); };
   const readBest = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch { return {}; } };
+  const readBook = () => { try { const b = JSON.parse(localStorage.getItem(BOOK_KEY)); return Array.isArray(b) ? b : []; } catch { return []; } };
   const writeBest = (b) => { try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch { /* private mode */ } };
   const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   let BOT = false;
@@ -73,6 +75,8 @@
       d.pair.forEach((id) => { if (!CHARACTERS.some((c) => c.id === id)) errs.push(`duo "${d.name}": unknown character "${id}"`); });
       Object.keys(d.mods).forEach((k) => { if (!['hpX', 'speedX', 'crit', 'cdX', 'areaX', 'xpX', 'dodge'].includes(k)) errs.push(`duo "${d.name}": unknown mod "${k}"`); });
     });
+    Object.entries(COMBOS).forEach(([id, c]) => [c.a, c.b].forEach((x) => { if (!WEAPONS[x] && !PASSIVES[x]) errs.push(`combo ${id}: unknown item "${x}"`); }));
+    Object.values(WEAPONS).forEach((w) => Object.keys(w.base).forEach((k) => { if (!STAT_LABELS[k]) errs.push(`weapon stat "${k}" has no label in STAT_LABELS`); }));
     if (errs.length) console.error('[gang-survivors] self check failed:\n- ' + errs.join('\n- '));
     return errs;
   }
@@ -104,7 +108,8 @@
       rule: null, ruleNext: CONFIG.rules.first, lastRule: null,
       bossNext: CONFIG.bossEvery, bossNum: 0, bosses: [],
       spawnAcc: 0, events: new Set(), specialUses: 0, specialCd: 0, freezeT: 0, slowT: 0, invulnT: 0, decoy: null,
-      shake: 0, hitstop: 0, dealt: 0,
+      shake: 0, hitstop: 0, dealt: 0, combos: new Set(), casinoT: 3,
+      mission: null, missionNext: CONFIG.missions.first, lastMission: null, missionsDone: 0, missionReward: false, gemsGot: 0,
     };
     S.weapons.push(newWeapon(ch.weapon));
     S.p.hp = pstats().maxHp;
@@ -151,6 +156,10 @@
   const minutes = () => S.t / 60;
   const ruleOn = (id) => S.rule && S.rule.on && S.rule.id === id;
   const sizeMul = () => (ruleOn('tiny') ? 0.62 : 1);
+  const combo = (id) => S.combos.has(id);
+  const itemLv = (id) => (WEAPONS[id] ? (S.weapons.find((w) => w.id === id) || { lv: 0 }).lv : S.passives[id] || 0);
+  const combosReady = () => Object.keys(COMBOS).filter((id) => !S.combos.has(id) && itemLv(COMBOS[id].a) >= CONFIG.comboLv && itemLv(COMBOS[id].b) >= CONFIG.comboLv);
+  const itemE = (id) => (WEAPONS[id] || PASSIVES[id]).e;
   /* ---------- obstacles on the table (fixed per map chunk, the same for everyone) ---------- */
   const OB = CONFIG.obstacles;
   const obsCache = new Map();
@@ -466,6 +475,7 @@
     if (p.inv > 0 || S.invulnT > 0 || !S.running) return;
     if (rnd() < pstats().dodge) { text(p.x, p.y - 50, tt('หลบ!'), '#1a9bf0'); p.inv = 0.25; return; }
     p.hp -= dmg;
+    if (S.mission) S.mission.hit = true;
     p.inv = CONFIG.player.iframes;
     S.shake = Math.max(S.shake, 0.18);
     sfx('buzz', 120);
@@ -476,7 +486,7 @@
   /* ---------- damage ---------- */
   function hit(e, base, opts) {
     const t = e.ref || e;
-    if (t.dead) return;
+    if (t.dead) return false;
     const st = pstats();
     let crit = rnd() < st.crit + (ruleOn('critonly') ? 0.25 : 0);
     let dmg = base * (crit ? CONFIG.player.critMul : 1);
@@ -491,6 +501,7 @@
     if (crit || dmg >= 30 || t.boss) text(e.x + (rnd() - 0.5) * 10, e.y - (e.r || 14) * 2, String(Math.round(dmg)), crit ? '#e8202a' : '#231f20', crit);
     if (t.boss && dmg > 40) S.hitstop = Math.max(S.hitstop, 0.03);
     if (t.hp <= 0) kill(t);
+    return crit;
   }
   function kill(e) {
     if (e.dead) return;
@@ -513,7 +524,14 @@
     sfx('pop', 70);
   }
   function dropGem(x, y, v) {
-    if (S.gems.length >= CONFIG.gemCap) { const g = S.gems[Math.floor(rnd() * S.gems.length)]; g.v += v; return; }
+    // too many on the floor: fold the gem farthest from the player into the new one, so kills always drop
+    // something you can see (adding to a random old gem used to hide the XP somewhere off screen)
+    if (S.gems.length >= CONFIG.gemCap) {
+      let far = 0, fd = -1;
+      for (let i = 0; i < S.gems.length; i++) { const g = S.gems[i]; if (g.mag) continue; const d = (g.x - S.p.x) ** 2 + (g.y - S.p.y) ** 2; if (d > fd) { fd = d; far = i; } }
+      v += S.gems[far].v;
+      S.gems.splice(far, 1);
+    }
     S.gems.push({ x, y, v, mag: false, vx: 0, vy: 0 });
   }
   function area(x, y, r, dmg, opts) {
@@ -529,6 +547,12 @@
   }
   function weaponsTick(dt) {
     const p = S.p;
+    if (combo('casino') && (S.casinoT -= dt) <= 0) {
+      S.casinoT = 7;
+      const dw = S.weapons.find((x) => x.id === 'dice'), dmg = (dw ? wspec(dw).dmg : 12) * 3;
+      for (let i = 0; i < 8; i++) { const a = rnd() * 6.28, d = 60 + rnd() * 220, tx = p.x + Math.cos(a) * d, ty = p.y + Math.sin(a) * d; S.fx.push({ kind: 'lob', x0: tx, y0: ty - 320, x: tx, y: ty, t: -i * 0.08, T: 0.5, r: 46, dmg, done: false, dice: true }); }
+      text(p.x, p.y - 70, '🎰', '#b45309', true);
+    }
     for (const w of S.weapons) {
       const s = wspec(w);
       const kind = WEAPONS[w.id].kind;
@@ -540,6 +564,7 @@
           area(p.x, p.y - 10, s.radius, s.dmg, { stun: s.stun, push: 30, x: p.x, y: p.y });
           S.fx.push({ kind: 'sand', x: p.x, y: p.y - 10, r: s.radius, t: 0, T: 0.55 });
           sfx('flip', 300);
+          if (combo('rewind')) S.fx.push({ kind: 'special', t: 0, delay: 0.45, life: 0.5, apply: () => { const r = s.radius * 1.35; area(S.p.x, S.p.y - 10, r, s.dmg * 0.6, { stun: s.stun * 0.6, push: 30, x: S.p.x, y: S.p.y }); S.fx.push({ kind: 'sand', x: S.p.x, y: S.p.y - 10, r, t: 0, T: 0.55 }); } });
         }
         continue;
       }
@@ -565,7 +590,7 @@
         for (let i = 0; i < n; i++) {
           const t = cands.length ? cands[Math.min(cands.length - 1, i * 3)] : null;
           const zx = t ? t.x : p.x + (rnd() - 0.5) * 160, zy = t ? t.y : p.y + (rnd() - 0.5) * 160;
-          S.fx.push({ kind: 'zone', x: zx, y: zy, r: s.radius, t: 0, T: s.dur + 0.5, dmg: s.dmg, slow: s.slow, done: false });
+          S.fx.push({ kind: 'zone', x: zx, y: zy, r: s.radius, t: 0, T: s.dur + 0.5, dmg: s.dmg, slow: s.slow, root: combo('library') ? 0.8 : 0, done: false });
         }
         sfx('flip', 200);
       } else if (kind === 'fan') {
@@ -574,6 +599,7 @@
         for (let i = 0; i < n; i++) {
           const a = full ? base + (i / n) * Math.PI * 2 : base + (n > 1 ? (i / (n - 1) - 0.5) * s.spread : 0);
           S.proj.push({ kind: 'cards', x: p.x, y: p.y - 20, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, dmg: s.dmg, life: s.life, bounce: 0, pierce: s.pierce, hitSet: new Set(), rot: a, s });
+          if (!full && combo('tailwind')) { const b = a + Math.PI; S.proj.push({ kind: 'cards', x: p.x, y: p.y - 20, vx: Math.cos(b) * s.speed, vy: Math.sin(b) * s.speed, dmg: s.dmg, life: s.life, bounce: 0, pierce: s.pierce, hitSet: new Set(), rot: b, s }); }
         }
         sfx('deal', 150);
       } else if (kind === 'stomp') {
@@ -586,7 +612,8 @@
       } else if (kind === 'cone') {
         // กริ่งตบ: a sound wave fanning out towards the nearest enemy
         const a = aimDir();
-        for (let i = 0; i < s.rings; i++) S.fx.push({ kind: 'cone', x: p.x, y: p.y - 14, a, half: Math.min(Math.PI, s.spread), r: 0, R: s.radius, t: -i * 0.16, T: 0.36, dmg: s.dmg, push: s.push, hitSet: new Set() });
+        for (let i = 0; i < s.rings; i++) S.fx.push({ kind: 'cone', x: p.x, y: p.y - 14, a, half: Math.min(Math.PI, s.spread), r: 0, R: s.radius, t: -i * 0.16, T: 0.36, dmg: s.dmg, push: s.push, hitSet: new Set(), healed: 0 });
+        if (combo('rulebell')) { const bk = S.weapons.find((x) => x.id === 'books'), bs = bk && wspec(bk); if (bs) { const d = s.radius * 0.85; S.fx.push({ kind: 'zone', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: bs.radius, t: -0.2, T: bs.dur + 0.5, dmg: bs.dmg, slow: bs.slow, root: combo('library') ? 0.8 : 0, done: false }); } }
         sfx('ding', 200);
       } else if (kind === 'scatter') {
         for (let i = 0; i < n; i++) {
@@ -610,11 +637,15 @@
         if (Math.hypot(e.x - pr.x, e.y - (e.r || 12) - pr.y) > (e.r || 12) + 8) return;
         pr.hitSet.add(e);
         if (pr.kind === 'coin') {
-          if (rnd() < pr.s.boom) { area(e.x, e.y - 8, pr.s.boomR, pr.dmg * 1.5); ringFx(e.x, e.y - 8, pr.s.boomR, '#ffc21a'); puff(e.x, e.y - 10, '#ffe08a', 1.2); sfx('reveal', 120); }
+          if (rnd() < pr.s.boom) {
+            area(e.x, e.y - 8, pr.s.boomR, pr.dmg * 1.5); ringFx(e.x, e.y - 8, pr.s.boomR, '#ffc21a'); puff(e.x, e.y - 10, '#ffe08a', 1.2); sfx('reveal', 120);
+            if (combo('goldrush')) for (const g of S.gems) if (Math.hypot(g.x - e.x, g.y - e.y) < 240) g.mag = true;
+          }
           else hit(e, pr.dmg);
           pr.dead = true; return false;
         }
-        hit(e, pr.dmg, { push: 25, x: pr.x, y: pr.y });
+        const crit = hit(e, pr.dmg, { push: 25, x: pr.x, y: pr.y });
+        if (crit && pr.kind === 'dice' && combo('lucky')) { area(e.x, e.y - 8, 54, pr.dmg, { push: 40, x: e.x, y: e.y }); ringFx(e.x, e.y - 8, 54, '#2bb673'); }
         if (pr.bounce > 0) {
           pr.bounce--;
           const nx = nearest(pr.x, pr.y, 190, pr.hitSet);
@@ -638,6 +669,8 @@
           area(f.x, f.y, f.r, f.dmg, { push: f.kind === 'knight' ? 60 : 20, x: f.x, y: f.y });
           ringFx(f.x, f.y, f.r, f.kind === 'knight' ? '#3a3f4b' : '#ffc21a');
           if (f.kind === 'knight') { S.shake = Math.max(S.shake, 0.08); sfx('land', 120); }
+          if (f.kind === 'knight' && combo('quake')) { S.fx.push({ kind: 'wave', x: f.x, y: f.y, r: 0, R: f.r * 2.2, t: 0, T: 0.3, dmg: f.dmg * 0.5, push: 90, hitSet: new Set() }); ringFx(f.x, f.y, f.r * 2.2, '#ea580c'); }
+          if (f.kind === 'lob' && !f.dice && combo('butter')) S.fx.push({ kind: 'butter', x: f.x, y: f.y, r: f.r * 1.2, t: 0, T: 2 });
         }
       } else if (f.kind === 'wave') {
         if (f.t < 0) continue;
@@ -658,6 +691,7 @@
           let da = Math.atan2(dy, dx) - f.a; da = Math.atan2(Math.sin(da), Math.cos(da));
           if (Math.abs(da) > f.half + 0.12 && d > 26) return;
           f.hitSet.add(e); hit(e, f.dmg, { push: f.push, x: f.x, y: f.y });
+          if (combo('lifebell') && f.healed < 8) { f.healed++; S.p.hp = Math.min(pstats().maxHp, S.p.hp + 1); if (f.healed === 1) text(S.p.x, S.p.y - 46, '💗', '#e11d74'); }
         });
       } else if (f.kind === 'bolt') {
         if (!f.done && f.t >= f.warn) {
@@ -666,9 +700,11 @@
           S.shake = Math.max(S.shake, 0.12); sfx('reveal', 100);
         }
       } else if (f.kind === 'zone') {
-        if (!f.done && f.t >= 0.18) { f.done = true; area(f.x, f.y, f.r, f.dmg); S.shake = Math.max(S.shake, 0.06); sfx('land', 150); }
+        if (!f.done && f.t >= 0.18) { f.done = true; area(f.x, f.y, f.r, f.dmg, f.root ? { root: f.root } : undefined); S.shake = Math.max(S.shake, 0.06); sfx('land', 150); }
         // everything inside the open rulebook walks at half speed (bosses less)
         if (f.done && f.t < f.T - 0.3) query(f.x, f.y, f.r + 20, (e) => { const t2 = e.ref || e; if (Math.hypot(e.x - f.x, e.y - f.y) <= f.r + (e.r || 12)) { t2.slowF = Math.max(t2.slowF || 0, f.slow * (t2.boss ? 0.5 : 1)); t2.slowT = 0.15; } });
+      } else if (f.kind === 'butter') {
+        if (f.t < f.T - 0.2) query(f.x, f.y, f.r + 20, (e) => { const t2 = e.ref || e; if (Math.hypot(e.x - f.x, e.y - f.y) <= f.r + (e.r || 12)) { t2.slowF = Math.max(t2.slowF || 0, t2.boss ? 0.2 : 0.45); t2.slowT = 0.15; } });
       } else if (f.kind === 'special') {
         if (f.apply && f.t >= f.delay && !f.done) { f.done = true; f.apply(); }
       }
@@ -774,7 +810,7 @@
         if (d < st.magnet * 1.4 && d > CONFIG.player.pickup + 8) { g.x -= (dx / d) * 70 * dt; g.y -= (dy / d) * 70 * dt; }
       } else if (g.mag || d < st.magnet) g.mag = true;
       if (g.mag && !(shy && d > CONFIG.player.pickup + 10)) { const sp = 260 + (g.boost || 0); g.x += (dx / d) * sp * dt; g.y += (dy / d) * sp * dt; }
-      if (d < CONFIG.player.pickup + 6) { g.dead = true; gainXp(g.v); }
+      if (d < CONFIG.player.pickup + 6) { g.dead = true; S.gemsGot++; gainXp(g.v); }
     }
     S.gems = S.gems.filter((g) => !g.dead);
     for (const c of S.chests) {
@@ -824,6 +860,7 @@
     if (S.weapons.length < CONFIG.maxWeapons) Object.keys(WEAPONS).filter((id) => !ownedW.includes(id)).forEach((id) => opts.push({ kind: 'wnew', id, w: 1 }));
     ownedP.forEach((id) => { if (S.passives[id] < CONFIG.maxLevel) opts.push({ kind: 'pup', id, w: 1.1 }); });
     if (ownedP.length < CONFIG.maxPassives) Object.keys(PASSIVES).filter((id) => !ownedP.includes(id)).forEach((id) => opts.push({ kind: 'pnew', id, w: 0.9 }));
+    combosReady().forEach((id) => opts.push({ kind: 'combo', id, w: 3 }));
     const out = [];
     while (out.length < n && opts.length) {
       let r = R() * opts.reduce((a, o) => a + o.w, 0), i = 0;
@@ -832,22 +869,43 @@
     }
     return out;
   }
+  const upTargets = () => [...S.weapons.filter((w) => w.lv < CONFIG.maxLevel).map((w) => ({ kind: 'w', id: w.id })), ...Object.keys(S.passives).filter((id) => S.passives[id] < CONFIG.maxLevel).map((id) => ({ kind: 'p', id }))];
+  // a cleared mission: smaller than a boss chest (no evolutions)
+  function missionOptions() {
+    const out = [];
+    const cr = combosReady();
+    if (cr.length) out.push({ kind: 'combo', id: pickR(cr) });
+    const up = upTargets();
+    if (up.length) out.push({ kind: 'up2', target: pickR(up) });
+    out.push({ kind: 'xpbag' });
+    if (out.length < 3) out.push({ kind: 'heal', amt: 0.3 });
+    return out;
+  }
   function chestOptions() {
     const out = [];
     const evo = S.weapons.filter((w) => w.lv >= CONFIG.maxLevel && !w.evo);
     if (evo.length) out.push({ kind: 'evo', id: pickR(evo).id });
-    const up = [...S.weapons.filter((w) => w.lv < CONFIG.maxLevel).map((w) => ({ kind: 'w', id: w.id })), ...Object.keys(S.passives).filter((id) => S.passives[id] < CONFIG.maxLevel).map((id) => ({ kind: 'p', id }))];
+    const cr = combosReady();
+    if (cr.length) out.push({ kind: 'combo', id: pickR(cr) });
+    const up = upTargets();
     if (up.length) { const u = pickR(up); out.push({ kind: 'up2', target: u }); }
     out.push({ kind: 'bigheal' });
     if (out.length < 3 && S.weapons.length < CONFIG.maxWeapons) { const free = Object.keys(WEAPONS).filter((id) => !S.weapons.some((w) => w.id === id)); if (free.length) out.push({ kind: 'wnew', id: pickR(free) }); }
     return out;
   }
+  // which items an item combos with (not yet taken), shown as small icons on its card
+  function comboHint(id) {
+    const with_ = Object.entries(COMBOS).filter(([cid, c]) => !S.combos.has(cid) && (c.a === id || c.b === id)).map(([, c]) => itemE(c.a === id ? c.b : c.a));
+    return with_.length ? `<span class="gs-combohint">🔗 ${with_.join(' ')}</span>` : '';
+  }
   function optView(o) {
-    if (o.kind === 'wup' || o.kind === 'wnew') { const d = WEAPONS[o.id], w = S.weapons.find((x) => x.id === o.id); return { icon: d.e, title: d.name, tag: w ? `Lv.${w.lv + 1}` : tt('ใหม่!'), desc: d.desc }; }
-    if (o.kind === 'pup' || o.kind === 'pnew') { const d = PASSIVES[o.id], lv = S.passives[o.id]; return { icon: d.e, title: d.name, tag: lv ? `Lv.${lv + 1}` : tt('ใหม่!'), desc: d.desc }; }
+    if (o.kind === 'wup' || o.kind === 'wnew') { const d = WEAPONS[o.id], w = S.weapons.find((x) => x.id === o.id); return { icon: d.e, title: d.name, tag: w ? `Lv.${w.lv + 1}` : tt('ใหม่!'), desc: d.desc, hint: comboHint(o.id) }; }
+    if (o.kind === 'pup' || o.kind === 'pnew') { const d = PASSIVES[o.id], lv = S.passives[o.id]; return { icon: d.e, title: d.name, tag: lv ? `Lv.${lv + 1}` : tt('ใหม่!'), desc: d.desc, hint: comboHint(o.id) }; }
+    if (o.kind === 'combo') { const c = COMBOS[o.id]; return { icon: c.e, title: c.name, tag: `${itemE(c.a)}+${itemE(c.b)} ${tt('คอมโบ!')}`, desc: c.desc }; }
     if (o.kind === 'evo') { const d = WEAPONS[o.id]; return { icon: '✨' + d.e, title: d.evo.name, tag: tt('ร่างใหม่!'), desc: d.evo.desc }; }
     if (o.kind === 'up2') { const d = o.target.kind === 'w' ? WEAPONS[o.target.id] : PASSIVES[o.target.id]; return { icon: '⏫' + d.e, title: d.name, tag: '+2 Lv', desc: tt('อัปเกรดทีเดียว 2 ขั้น') }; }
     if (o.kind === 'bigheal') return { icon: '🍰', title: tt('เค้กก้อนโต'), tag: '', desc: tt('ฟื้นเลือดเต็ม และเลือดสูงสุด +15%') };
+    if (o.kind === 'xpbag') return { icon: '👜', title: tt('ถุงแต้ม'), tag: '', desc: tt('ได้ XP 60% ของหลอดทันที') };
     return { icon: '🧃', title: tt('พักดื่มน้ำ'), tag: '', desc: tt('ฟื้นเลือด 30%') };
   }
   const DICE_RESULT = (f) => (f === 1 ? 'เหลือให้เลือกอย่างเดียว!' : f === 2 ? 'เหลือให้เลือก 2 อย่าง' : f <= 5 ? 'สุ่มตัวเลือกใหม่' : 'ได้ 4 ตัวเลือก!');
@@ -857,14 +915,15 @@
   function showOffer(kind, options, rolled = 0) {
     const fresh = !S.offer || S.offer.kind !== kind;
     S.offer = { kind, options, rolled };
-    const title = kind === 'chest' ? '🎁 หีบสมบัติบอส! เลือก 1 อย่าง' : `⬆️ เลเวล ${S.lv}! เลือกพลัง 1 อย่าง`;
+    const title = kind === 'chest' ? '🎁 หีบสมบัติบอส! เลือก 1 อย่าง' : kind === 'mission' ? '🎯 ภารกิจสำเร็จ! เลือกรางวัล 1 อย่าง' : `⬆️ เลเวล ${S.lv}! เลือกพลัง 1 อย่าง`;
     const sub = '';
     const dice = kind === 'level'
       ? `<button class="gs-dice" data-dice data-sfx="off" ${rolled ? 'disabled' : ''}>${rolled ? `<span class="gs-dierow"><span class="gs-die f${rolled}">${dieFace(rolled)}</span><span><span>ทอยได้ ${rolled}:</span> <span>${DICE_RESULT(rolled)}</span></span></span>` : '<span>🎲 ทอยเต๋าลุ้นตัวเลือกใหม่</span> <small>1 เหลืออย่างเดียว · 2 เหลือ 2 อย่าง · 3–5 สุ่มใหม่ · 6 ได้ 4 ตัวเลือก</small>'}</button>`
       : '';
     el.pick.innerHTML = `<b class="gs-picktitle">${title}</b>${sub}` + options.map((o, i) => {
       const v = optView(o);
-      return `<button class="gs-pickcard k-${o.kind}" data-pick="${i}" data-sfx="off"><span class="gs-pickicon">${v.icon}</span><span class="gs-picktext"><b><span>${v.title}</span> <em>${v.tag}</em></b><small>${v.desc}</small></span></button>`;
+      if (!BOT) v.stats = cardStats(o);
+      return `<button class="gs-pickcard k-${o.kind}" data-pick="${i}" data-sfx="off"><span class="gs-pickicon">${v.icon}</span><span class="gs-picktext"><b><span>${v.title}</span> <em>${v.tag}</em></b><small><span>${v.desc}</span>${v.hint || ''}</small>${v.stats || ''}</span></button>`;
     }).join('') + dice;
     el.pick.hidden = false;
     if (fresh) sfx(kind === 'chest' ? 'fanfare' : 'levelup');
@@ -921,18 +980,129 @@
   }
   const showLevelUp = () => showOffer('level', levelOptions());
   const openChest = () => showOffer('chest', chestOptions());
+  function upgradeW(id, n = 1) { let w = S.weapons.find((x) => x.id === id); if (!w) { w = newWeapon(id); S.weapons.push(w); n--; } w.lv = Math.min(CONFIG.maxLevel, w.lv + n); }
+  function upgradeP(id, n = 1) { S.passives[id] = Math.min(CONFIG.maxLevel, (S.passives[id] || 0) + n); }
+  function cakeHp() { S.ch = Object.assign({}, S.ch, { stats: Object.assign({}, S.ch.stats, { hpX: (S.ch.stats.hpX || 1) + 0.15 }) }); }
+  function bookAdd(id) {
+    if (BOT) return;
+    const b = readBook();
+    if (b.includes(id)) return;
+    b.push(id);
+    try { localStorage.setItem(BOOK_KEY, JSON.stringify(b)); } catch { /* private mode */ }
+    setTimeout(() => toast(`📒 ค้นพบคอมโบใหม่! ${b.length}/${Object.keys(COMBOS).length}`, 'news'), 900);
+  }
+
+  /* ---------- the numbers on a pick card ---------- */
+  // stats as they would be after mut(), worked out on a copy so the real run is untouched
+  function previewWith(mut) {
+    const keep = { weapons: S.weapons, passives: S.passives, ch: S.ch };
+    S.weapons = S.weapons.map((w) => Object.assign({}, w, { sp: null, rev: -1 }));
+    S.passives = Object.assign({}, S.passives);
+    if (mut) mut();
+    S.rev++;
+    const st = Object.assign({}, pstats()), ws = {};
+    S.weapons.forEach((w) => { ws[w.id] = Object.assign({}, wspec(w)); });
+    Object.assign(S, keep);
+    S.rev++;
+    return { st, ws };
+  }
+  function fmtStat(k, v) {
+    const f = STAT_LABELS[k][1];
+    if (f === 'int') return String(Math.round(v));
+    if (f === 'sec') return `${+v.toFixed(2)}${tt('วิ')}`;
+    if (f === 'pct') return `${Math.round(v * 100)}%`;
+    if (f === 'pctx') { const d = Math.round((v - 1) * 100); return `${d > 0 ? '+' : ''}${d}%`; }
+    if (f === 'deg') return `${Math.min(360, Math.round((v * 180) / Math.PI))}°`;
+    return `×${Math.round(v)}`;
+  }
+  function statSpan(k, a, b) {
+    const A = a == null ? null : fmtStat(k, a), B = fmtStat(k, b);
+    if (A === B) return '';
+    return `<span class="gs-st"><span>${STAT_LABELS[k][0]}</span> <b>${A == null ? B : `${A}→${B}`}</b></span>`;
+  }
+  const PSTAT = { maxHp: 'maxHp', speed: 'pspeed', magnet: 'magnet', crit: 'crit', cdX: 'cdX', areaX: 'areaX' };
+  function cardStats(o) {
+    let mut = null, wid = null;
+    const t = o.target;
+    if (o.kind === 'wup' || o.kind === 'wnew') { wid = o.id; mut = () => upgradeW(o.id); }
+    else if (o.kind === 'evo') { wid = o.id; mut = () => { S.weapons.find((w) => w.id === o.id).evo = true; }; }
+    else if (o.kind === 'up2' && t.kind === 'w') { wid = t.id; mut = () => upgradeW(t.id, 2); }
+    else if (o.kind === 'up2') mut = () => upgradeP(t.id, 2);
+    else if (o.kind === 'pup' || o.kind === 'pnew') mut = () => upgradeP(o.id);
+    else if (o.kind === 'bigheal') mut = cakeHp;
+    else return '';
+    const a = previewWith(null), b = previewWith(mut);
+    let out;
+    if (wid) {
+      const A = a.ws[wid], B = b.ws[wid];
+      const keys = Object.keys(B).filter((k) => STAT_LABELS[k] && !STAT_LABELS[k][2]);
+      // a new weapon shows its main numbers; an upgrade shows only what changes
+      out = A ? keys.map((k) => statSpan(k, A[k], B[k])) : keys.filter((k) => ['dmg', 'count', 'cd', 'tick', 'radius'].includes(k)).map((k) => statSpan(k, null, B[k]));
+    } else out = Object.entries(PSTAT).map(([sk, lk]) => statSpan(lk, a.st[sk], b.st[sk]));
+    out = out.filter(Boolean);
+    return out.length ? `<span class="gs-cardstats">${out.join('')}</span>` : '';
+  }
+
+  /* ---------- mini missions ---------- */
+  function missionTick(dt) {
+    const m = S.mission;
+    if (!m) {
+      if (S.bosses.length || S.t < S.missionNext) return;
+      const id = pickR(Object.keys(MISSIONS).filter((k) => k !== S.lastMission)), d = MISSIONS[id];
+      S.lastMission = id;
+      S.mission = { id, t: d.t, n: d.n ? Math.round(d.n[0] + d.n[1] * minutes()) : 0, k0: S.kills, g0: S.gemsGot, still: 0, hit: false };
+      toast(`🎯 ภารกิจ: ${d.name}`, 'news');
+      sfx('notify');
+      track('mission', { id });
+      missionCard();
+      return;
+    }
+    // a boss showing up calls the mission off quietly
+    if (S.bosses.length) { S.mission = null; S.missionNext = S.t + CONFIG.missions.gap; missionCard(); return; }
+    const d = MISSIONS[m.id];
+    m.t -= dt;
+    let done = false, fail = false;
+    if (m.id === 'kills') done = S.kills - m.k0 >= m.n;
+    else if (m.id === 'gems') done = S.gemsGot - m.g0 >= m.n;
+    else if (m.id === 'nohit') fail = m.hit;
+    else if (m.id === 'move') { m.still = S.p.moving ? 0 : m.still + dt; fail = m.still >= d.still; }
+    if (!done && !fail && m.t <= 0) { if (d.n) fail = true; else done = true; }
+    if (done || fail) {
+      S.mission = null;
+      S.missionNext = S.t + CONFIG.missions.gap;
+      track('mission_end', { id: m.id, done });
+      if (done) {
+        S.missionsDone++;
+        toast('🎯 ภารกิจสำเร็จ! เลือกรางวัล', 'good');
+        sfx('fanfare');
+        if (S.offer) S.missionReward = true; else showOffer('mission', missionOptions());
+      } else { toast('😵 ภารกิจล้มเหลว', 'bad'); sfx('wrong'); }
+    }
+    missionCard();
+  }
+  function missionCard() {
+    const m = S && S.mission, box = $('missionCard');
+    if (!m) { box.hidden = true; box._h = ''; return; }
+    const d = MISSIONS[m.id];
+    const goal = m.id === 'kills' ? `<span>ปราบ</span> ${Math.min(m.n, S.kills - m.k0)}/${m.n}`
+      : m.id === 'gems' ? `<span>เก็บแต้ม</span> ${Math.min(m.n, S.gemsGot - m.g0)}/${m.n}`
+        : m.id === 'nohit' ? '<span>ห้ามโดนตีจนหมดเวลา</span>' : '<span>ห้ามยืนนิ่งจนหมดเวลา</span>';
+    const html = `<span class="gs-rulee">${d.e}</span><span class="gs-ruletext"><b><span>ภารกิจ:</span> <span>${d.name}</span></b><small>${goal}</small></span><i>${Math.max(0, Math.ceil(m.t))}</i>`;
+    if (box._h === html) return;
+    box._h = html; box.innerHTML = html; box.hidden = false;
+  }
   function choose(i) {
     if (S.offer && S.offer.rolling) return;
     const o = S.offer && S.offer.options[i];
     if (!o) return;
     const st0 = pstats();
-    const upW = (id, n = 1) => { let w = S.weapons.find((x) => x.id === id); if (!w) { w = newWeapon(id); S.weapons.push(w); n--; } w.lv = Math.min(CONFIG.maxLevel, w.lv + n); };
-    const upP = (id, n = 1) => { S.passives[id] = Math.min(CONFIG.maxLevel, (S.passives[id] || 0) + n); };
+    const upW = upgradeW, upP = upgradeP;
     if (o.kind === 'wup' || o.kind === 'wnew') upW(o.id);
     else if (o.kind === 'pup' || o.kind === 'pnew') upP(o.id);
     else if (o.kind === 'evo') { S.weapons.find((w) => w.id === o.id).evo = true; toast(`✨ ${WEAPONS[o.id].evo.name}!`, 'good'); }
+    else if (o.kind === 'combo') { S.combos.add(o.id); toast(`🔗 ${COMBOS[o.id].e} ${COMBOS[o.id].name}!`, 'good'); bookAdd(o.id); }
     else if (o.kind === 'up2') { if (o.target.kind === 'w') upW(o.target.id, 2); else upP(o.target.id, 2); }
-    else if (o.kind === 'bigheal') { S.ch = Object.assign({}, S.ch, { stats: Object.assign({}, S.ch.stats, { hpX: (S.ch.stats.hpX || 1) + 0.15 }) }); }
+    else if (o.kind === 'bigheal') cakeHp();
     S.rev++;
     const st = pstats();
     if (st.maxHp > st0.maxHp) S.p.hp += st.maxHp - st0.maxHp;
@@ -944,7 +1114,9 @@
     el.pick.hidden = true;
     sfx('select');
     if (wasLevel) S.offerQueue--;
-    if (S.offerQueue > 0) showLevelUp();
+    if (o.kind === 'xpbag') { S.xp += S.need * 0.6; gainXp(0); }
+    if (S.offer) { /* the xp bag already opened a level-up */ } else if (S.offerQueue > 0) showLevelUp();
+    else if (S.missionReward) { S.missionReward = false; showOffer('mission', missionOptions()); }
     S.p.inv = Math.max(S.p.inv, 0.5);
   }
 
@@ -1078,6 +1250,7 @@
     eprojTick(dt);
     gemsTick(dt);
     rulesTick(dt);
+    missionTick(dt);
     for (const t of S.texts) t.t += dt;
     S.texts = S.texts.filter((t) => t.t < 0.8);
     S.enemies = S.enemies.filter((e) => !e.dead);
@@ -1106,6 +1279,14 @@
     const sm = sizeMul();
     // rule zones + sand pulses on the floor
     for (const f of S.fx) {
+      if (f.kind === 'butter') {
+        const a = f.t < 0.15 ? f.t / 0.15 : Math.min(1, (f.T - f.t) / 0.4);
+        c.globalAlpha = Math.max(0, a) * 0.8;
+        c.fillStyle = '#fde68a'; c.beginPath(); c.ellipse(f.x, f.y, f.r, f.r * 0.55, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fef9c3'; c.beginPath(); c.ellipse(f.x - f.r * 0.25, f.y - f.r * 0.12, f.r * 0.35, f.r * 0.16, 0, 0, Math.PI * 2); c.fill();
+        c.globalAlpha = 1;
+        continue;
+      }
       if (f.kind === 'zone') {
         // the rulebook drops in, slams open, and stamps a no-move zone (striped, like a restricted area)
         const t = f.t, k = t / f.T, land = 0.18;
@@ -1397,6 +1578,11 @@
     const key = todayKey(), dm = dailyMain(key), db = best.daily && best.daily.date === key ? best.daily : null;
     $('dailyBtn').innerHTML = `<span>🗓️ ท้าประจำวัน ${dayLabel(key)}</span> · <span>${dm.name}</span>${db ? ` · 🏆 ${fmt(db.t)}` : ''}`;
     $('dailyBtn').classList.toggle('hot', /[?&]daily\b/.test(location.search));
+    const book = readBook(), all = Object.entries(COMBOS);
+    $('comboBook').innerHTML = `<summary><b>📒 สมุดคอมโบ</b> <span class="gs-bookn">${all.filter(([id]) => book.includes(id)).length}/${all.length}</span></summary><div class="gs-book">`
+      + all.map(([id, c]) => (book.includes(id)
+        ? `<div class="gs-inforow"><span class="gs-ie">${c.e}</span><span><b>${c.name}</b> <em class="gs-bookpair">${itemE(c.a)} + ${itemE(c.b)}</em><small>${c.desc}</small></span></div>`
+        : `<div class="gs-inforow locked"><span class="gs-ie">❔</span><span><b>???</b> <em class="gs-bookpair">${itemE(c.a)} + ❔</em><small>ยังไม่ค้นพบ</small></span></div>`)).join('') + '</div>';
     $('bestBox').textContent = best.overall ? tt(`🏆 สถิติรอดนานสุด ${fmt(best.overall.t)} (${CHARACTERS.find((c) => c.id === best.overall.char)?.name || ''})`) : tt('ยังไม่มีสถิติ ลองเอาตัวรอดรอบแรกเลย!');
   }
 
@@ -1422,7 +1608,7 @@
     S.paused = p;
     el.pause.hidden = !p;
     if (p) {
-      $('pauseBuild').innerHTML = S.weapons.map((w) => `<span>${WEAPONS[w.id].e}<b>${w.evo ? '✨' : w.lv}</b></span>`).join('') + Object.entries(S.passives).map(([id, lv]) => `<span>${PASSIVES[id].e}<b>${lv}</b></span>`).join('');
+      $('pauseBuild').innerHTML = S.weapons.map((w) => `<span>${WEAPONS[w.id].e}<b>${w.evo ? '✨' : w.lv}</b></span>`).join('') + Object.entries(S.passives).map(([id, lv]) => `<span>${PASSIVES[id].e}<b>${lv}</b></span>`).join('') + [...S.combos].map((id) => `<span>${COMBOS[id].e}<b>🔗</b></span>`).join('');
       if (S.rule && S.rule.on) $('pauseRule').textContent = `${HOUSE_RULES[S.rule.id].e} ${tt(HOUSE_RULES[S.rule.id].name)}: ${tt(HOUSE_RULES[S.rule.id].desc)}`;
       else $('pauseRule').textContent = '';
     }
@@ -1462,7 +1648,7 @@
       $('overBuddy').hidden = !S.buddy;
       $('overBuddy').innerHTML = S.buddy ? `<span>🤝 เพื่อนร่วมโต๊ะ:</span> <span>${S.buddy.name}</span>${S.duo ? ` · 💞 <span>${S.duo.name}</span>` : ''}` : '';
       $('overBest').textContent = !S.record && prev ? `สถิติของ${S.ch.name}: ${fmt(prev.t)}` : '';
-      $('overBuild').innerHTML = S.weapons.map((w) => `<span title="${WEAPONS[w.id].name}">${WEAPONS[w.id].e}<b>${w.evo ? '✨' : w.lv}</b></span>`).join('') + Object.entries(S.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}">${PASSIVES[id].e}<b>${lv}</b></span>`).join('');
+      $('overBuild').innerHTML = S.weapons.map((w) => `<span title="${WEAPONS[w.id].name}">${WEAPONS[w.id].e}<b>${w.evo ? '✨' : w.lv}</b></span>`).join('') + Object.entries(S.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}">${PASSIVES[id].e}<b>${lv}</b></span>`).join('') + [...S.combos].map((id) => `<span title="${COMBOS[id].name}">${COMBOS[id].e}<b>🔗</b></span>`).join('');
       const cv = $('overPortrait'), c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); ART.portrait(c, S.ch, cv.width / 2, cv.height - 8, cv.height / 84);
       scrollTo({ top: 0, behavior: 'smooth' });
       renderSelect();
@@ -1583,6 +1769,11 @@
     const b = e.target.closest('[data-char]'); if (!b) return; chosen = b.dataset.char; soonOpen = false; sfx('select'); renderSelect();
   });
   $('startBtn').addEventListener('click', () => startGame(false));
+  // patch note: opens itself (with a NEW tag) until this device has seen the current one
+  const patch = $('patchNote'), PATCH_KEY = 'staygo-gang-patch';
+  let patchSeen = null; try { patchSeen = localStorage.getItem(PATCH_KEY); } catch { /* private mode */ }
+  if (patchSeen !== patch.dataset.patch) { patch.open = true; patch.classList.add('unseen'); }
+  patch.querySelector('summary').addEventListener('click', () => { patch.classList.remove('unseen'); try { localStorage.setItem(PATCH_KEY, patch.dataset.patch); } catch { /* private mode */ } });
   $('dailyBtn').addEventListener('click', () => startGame(true));
   $('againBtn').addEventListener('click', () => startGame(!!(S && S.daily)));
   $('changeBtn').addEventListener('click', () => { el.over.hidden = true; el.select.hidden = false; renderSelect(); scrollTo({ top: 0, behavior: 'smooth' }); });

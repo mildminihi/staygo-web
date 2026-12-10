@@ -80,6 +80,17 @@ body.gs-playing { overflow: hidden; -webkit-user-select: none; user-select: none
 .gs-ruletext b { font-size: 14px; }
 .gs-ruletext small { font-size: 12px; color: #6b6461; }
 .gs-rule i { font: 700 18px "Fredoka", sans-serif; font-style: normal; }
+.gs-mission { top: calc(58px + env(safe-area-inset-top)); bottom: auto; width: min(64%, 320px); background: #e0f2fe; }
+.gs-toast.bad { background: #e8202a; color: #fff; }
+.gs-cardstats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.gs-picktext .gs-st { display: inline-flex; gap: 4px; align-items: baseline; padding: 1px 7px; border: 1.5px solid rgba(35, 31, 32, 0.25); border-radius: 999px; background: rgba(255, 255, 255, 0.75); font-size: 12px; color: #4b4542; white-space: nowrap; }
+.gs-picktext .gs-st b { font: 700 12px "Fredoka", "Mitr", sans-serif; color: #15803d; }
+.gs-book { display: grid; gap: 8px; margin-top: 10px; }
+.gs-bookn { font: 700 14px "Fredoka", sans-serif; color: #7c3aed; }
+.gs-bookpair { font-style: normal; font-size: 13px; margin-left: 4px; }
+.gs-inforow.locked { opacity: 0.55; }
+.gs-patchdate { font-size: 13px; color: var(--sk-muted); }
+.gs-patch.unseen summary b::after { content: ' NEW'; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: #e8202a; color: #fff; font: 700 11px "Fredoka", sans-serif; vertical-align: middle; }
 
 .gs-toasts { position: absolute; left: 10px; right: 10px; top: calc(96px + env(safe-area-inset-top)); display: grid; justify-items: center; gap: 5px; pointer-events: none; }
 .gs-toast {
@@ -117,6 +128,8 @@ body.gs-playing { overflow: hidden; -webkit-user-select: none; user-select: none
 .gs-pickcard.k-wnew, .gs-pickcard.k-pnew { background: #e0f2fe; }
 .gs-pickcard.k-evo { background: linear-gradient(135deg, #fff3d6, #ffd3da); }
 .gs-pickcard.k-up2 { background: #ecfccb; }
+.gs-pickcard.k-combo { background: linear-gradient(135deg, #dcfce7, #e0e7ff); }
+.gs-combohint { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(124, 58, 237, 0.12); color: #6d28d9; font-weight: 700; white-space: nowrap; }
 .gs-pickicon { font-size: 32px; text-align: center; line-height: 1.1; letter-spacing: -3px; }
 .gs-picktext { display: grid; gap: 2px; min-width: 0; }
 .gs-picktext b { font-size: 16px; line-height: 1.25; }

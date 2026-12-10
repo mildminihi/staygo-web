@@ -107,6 +107,17 @@
           <button id="startBtn" class="sg-btn blue block gs-big">เริ่มเอาตัวรอด ▶</button>
           <button id="dailyBtn" class="sg-btn yellow block gs-daily" data-sfx="off"></button>
         </div>
+        <details class="sg-panel gs-patch" id="patchNote" data-patch="2026-12-10">
+          <summary><b>🆕 อัปเดตล่าสุด</b> <span class="gs-patchdate">10 ธ.ค. 2026</span></summary>
+          <div class="gs-book">
+            <div class="gs-inforow"><span class="gs-ie">🔗</span><span><b>ระบบคอมโบ</b><small>อัปของ 2 อย่างที่เข้าคู่กันถึง Lv.3 ได้พลังพิเศษ มีให้ค้นหา 10 แบบ ดูไอคอน 🔗 บนการ์ด</small></span></div>
+            <div class="gs-inforow"><span class="gs-ie">📒</span><span><b>สมุดคอมโบ</b><small>เก็บคอมโบที่เคยเจอไว้ดูในหน้านี้ อันที่ยังไม่เจอมีใบ้ให้</small></span></div>
+            <div class="gs-inforow"><span class="gs-ie">🎯</span><span><b>ภารกิจระหว่างรอบ</b><small>ปราบให้ครบในเวลา ห้ามโดนตี ห้ามหยุดเดิน ทำสำเร็จได้เลือกรางวัล</small></span></div>
+            <div class="gs-inforow"><span class="gs-ie">📊</span><span><b>การ์ดบอกตัวเลข</b><small>ตอนเลือกพลังจะเห็นเลยว่าได้อะไรเพิ่ม เช่น ดาเมจ 26→34</small></span></div>
+            <div class="gs-inforow"><span class="gs-ie">⚖️</span><span><b>ปรับบาลานซ์จูนเนอร์</b><small>เปิดหน้ากฎแรงน้อยลง XP ติดตัว 20% → 12% ท่าพิเศษทำให้ช้า 6 → 4 วิ</small></span></div>
+            <div class="gs-inforow"><span class="gs-ie">🐛</span><span><b>แก้บั๊ก</b><small>เล่นนานๆ แล้วแต้ม 💎 ไม่ดรอปจากศัตรู</small></span></div>
+          </div>
+        </details>
         <details class="sg-panel">
           <summary><b>วิธีเล่น</b></summary>
           <ul class="tl-hint">
@@ -118,10 +129,13 @@
             <li>ปราบบอสตัวแรกได้ จะมี<b>เพื่อนร่วมโต๊ะ</b> 1 คนสุ่มมาช่วย บางคู่มีคอมโบพิเศษ</li>
             <li><b>ท้าประจำวัน</b>: ทุกคนได้ตัวละคร ตัวเลือก และกติกาชุดเดียวกันทั้งวัน แข่งเวลากับเพื่อนได้</li>
             <li><b>บอสมาทุก 10 นาที</b> ปราบได้รับหีบสมบัติ อัปเกรดอาวุธเลเวลเต็มเป็นร่างใหม่ได้</li>
+            <li><b>คอมโบ 🔗</b> ของ 2 อย่างที่เข้าคู่กัน (ดูไอคอน 🔗 บนการ์ด) อัปถึง Lv.3 ทั้งคู่ จะได้การ์ดคอมโบพลังพิเศษ</li>
             <li>บนโต๊ะมีของวางขวาง เช่น กล่องเกม ลูกเต๋ายักษ์ กองหนังสือ เดินผ่านไม่ได้ แต่ใช้บังศัตรูได้</li>
+            <li><b>ภารกิจ 🎯</b> โผล่มาเป็นระยะ เช่น ปราบให้ครบในเวลา ห้ามโดนตี ทำสำเร็จได้เลือกรางวัล</li>
             <li>เกมไม่มีวันจบ เลือดหมดคือจบรอบ ยิ่งรอดนานยิ่งเก่ง</li>
           </ul>
         </details>
+        <details class="sg-panel" id="comboBook"></details>
       </section>
 
       <!-- play (full screen) -->
@@ -138,6 +152,7 @@
           </div>
           <div id="bossBar" class="gs-boss" hidden><b id="bossName"></b><div class="gs-bossbar"><i id="bossFill"></i></div></div>
           <div id="ruleCard" class="gs-rule" hidden></div>
+          <div id="missionCard" class="gs-rule gs-mission" hidden></div>
           <div id="toasts" class="gs-toasts" aria-live="polite"></div>
           <button id="specialBtn" class="gs-special" aria-label="ท่าพิเศษ" data-sfx="off"><b>✨</b></button>
           <div id="pickLayer" class="gs-pick" hidden></div>

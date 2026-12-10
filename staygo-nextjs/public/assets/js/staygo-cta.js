@@ -55,6 +55,7 @@
     'rider-rush': ['hot-streak', 'get-bit', 'name-it'],
     'ant-raid': ['marvel-united-spiderman', 'here-to-slay', 'quest-master-new-era'],
     'gang-survivors': ['here-to-slay', 'marvel-united-spiderman', 'get-bit'],
+    'meeple-merge': ['get-bit', 'hot-streak', 'sitting-ducks'],
     // tools
     'lucky-draw': ['ito', 'perudo', 'hues-and-cues'],
     'short-straw': ['sitting-ducks', 'get-bit', 'perudo'],

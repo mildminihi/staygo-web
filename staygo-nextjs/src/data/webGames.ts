@@ -117,6 +117,16 @@ export const WEB_GAMES: WebGame[] = [
     cover: { images: ['/assets/image/gang-survivors-cover-1.webp', '/assets/image/gang-survivors-cover-2.webp'] },
   },
   {
+    href: '/games/meeple-merge/',
+    category: 'solo',
+    title: 'มีเพิลรวมร่าง',
+    meta: '1 Player • เกมหยอดชิ้นรวมร่าง',
+    short: 'หยอดชิ้นบอร์ดเกมให้รวมร่าง จากมีเพิลจนถึงกล่อง STAYGO อย่าให้ล้นโหล!',
+    description: 'เกมหยอดของรวมร่างแบบมีฟิสิกส์ หยอดชิ้นบอร์ดเกมลงโหล ชิ้นเหมือนกันชนกันจะรวมร่างเป็นชิ้นที่ใหญ่ขึ้น จากมีเพิล ลูกเต๋า เหรียญ การ์ด ไปจนถึงกล่อง STAYGO รวมต่อกันไวๆ ได้คอมโบ เก็บเกจรับการ์ดพลัง เขย่า Take และ Yolo มาช่วยแก้เกม ถ้าชิ้นค้างเกินเส้นแดงเมื่อไหร่ จบเกม! เล่นรอบละไม่กี่นาที เล่นได้ทั้งมือถือและคอม',
+    cover: { emoji: '🎲', background: 'linear-gradient(135deg, #ffc21a, #ff5a5f)' },
+    beta: true,
+  },
+  {
     href: '/games/ant-raid/',
     category: 'solo',
     title: 'มดบุกโต๊ะ!',

@@ -1,4 +1,4 @@
-/* มีเพิลรวมร่าง — drop board game pieces into a jar; two of a kind merge into the next piece. */
+/* มีเพิลรวมร่าง — pack board game pieces into a bag; two of a kind merge into the next piece. */
 (() => {
   'use strict';
 
@@ -14,8 +14,9 @@
   const DEBUG = /[?&]debug\b/.test(location.search);
 
   /* ---------- tuning ---------- */
-  const W = 400, H = 600;          // jar interior, logical units
-  const LINE0 = 96, LINE_STEP = 14, LINE_MAX = 180;   // the lid (danger line) creeps down each level
+  const W = 400, H = 600;          // bag interior, logical units
+  const LINE_Y = 96;               // the zipper: anything sticking above it for too long ends the game
+  const FLOOR_STEP = 14, FLOOR_MAX = 84;   // friends' snacks pile up in the bottom of the bag each level
   const DROP_Y = 46;               // where the held piece hangs
   const GRAV = 1900, REST = 0.12, FRIC = 0.06, ITER = 6, STEP = 1 / 120;
   const DROP_CD = 0.45, DANGER_T = 3, COMBO_T = 1.1;
@@ -44,7 +45,7 @@
   const POW_LABEL = { shake: '🎲 เขย่า', take: '✋ Take', yolo: '🌈 Yolo' };
   const meterNeed = (n) => 220 + n * 120;
   const RANKS = [
-    [0, 'มือใหม่หัดหยอด'], [400, 'นักจัดโหล'], [1000, 'สายรวมร่าง'], [1800, 'เซียนมีเพิล'], [2800, 'ปรมาจารย์กล่องเกม'], [4000, 'ตำนาน STAYGO'],
+    [0, 'มือใหม่หัดหยอด'], [400, 'นักจัดกระเป๋า'], [1000, 'สายรวมร่าง'], [1800, 'เซียนมีเพิล'], [2800, 'ปรมาจารย์กล่องเกม'], [4000, 'ตำนาน STAYGO'],
   ];
   const rankOf = (s) => RANKS.reduce((a, [min, n]) => (s >= min ? n : a), RANKS[0][1]);
 
@@ -59,7 +60,7 @@
     return 0;
   };
   const radius = (tier) => (tier === WILD ? WILD_R : tier === JUNK ? JUNK_R : TIERS[tier].r);
-  const colorOf = (tier) => (tier === WILD ? '#a78bfa' : tier === JUNK ? '#b8b2a7' : TIERS[tier].c);
+  const colorOf = (tier) => (tier === WILD ? '#a78bfa' : tier === JUNK ? '#c4d4e8' : TIERS[tier].c);
 
   /* ---------- drawing a piece ---------- */
   function meeplePath(c, s) {
@@ -82,10 +83,7 @@
     c.lineWidth = Math.max(1.5, r * 0.09); c.strokeStyle = '#231f20'; c.stroke();
     c.beginPath(); c.arc(-r * 0.32, -r * 0.36, r * 0.22, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fill();
     c.rotate(ang);
-    if (tier === JUNK) {
-      c.strokeStyle = '#4b4542'; c.lineWidth = r * 0.2; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(-r * 0.36, -r * 0.36); c.lineTo(r * 0.36, r * 0.36); c.moveTo(r * 0.36, -r * 0.36); c.lineTo(-r * 0.36, r * 0.36); c.stroke();
-    } else if (tier === 0) {
+    if (tier === 0) {
       meeplePath(c, r * 0.78);
       c.fillStyle = '#fff'; c.fill(); c.lineJoin = 'round'; c.lineWidth = Math.max(1, r * 0.07); c.stroke();
     } else if (tier === MAX) {
@@ -97,7 +95,7 @@
     } else {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `${Math.round(r * 1.1)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      c.fillText(tier === WILD ? '🌈' : TIERS[tier].e, 0, r * 0.08);
+      c.fillText(tier === WILD ? '🌈' : tier === JUNK ? '🧦' : TIERS[tier].e, 0, r * 0.08);
     }
     c.restore();
   }
@@ -178,7 +176,7 @@
       cur: randTier(), next: randTier(), saved: null,
       aim: W / 2, cd: 0, danger: 0, grace: 0,
       score: 0, merged: 0, maxTier: 0, combo: 0, comboT: 0, bestCombo: 0, boxes: 0,
-      level: 1, drops: 0, line: LINE0, lineTarget: LINE0, hold: HOLD0, junkIn: 0, junkSeen: false,
+      level: 1, drops: 0, floor: H, floorTarget: H, hold: HOLD0, junkIn: 0, junkSeen: false,
       meter: 0, earned: 0, pow: { shake: 1, take: 1, yolo: 0 }, taking: false,
       running: true, paused: false, ending: 0, best: best || null, record: false,
     };
@@ -224,8 +222,8 @@
   function walls(b) {
     if (b.x - b.r < 0) { b.x = b.r; if (b.vx < 0) b.vx *= -0.2; }
     if (b.x + b.r > W) { b.x = W - b.r; if (b.vx > 0) b.vx *= -0.2; }
-    if (b.y + b.r > H) {
-      b.y = H - b.r;
+    if (b.y + b.r > G.floor) {
+      b.y = G.floor - b.r;
       if (b.vy > 0) b.vy *= -0.15;
       b.vx *= 0.97;
       if (b.tier === WILD) { b.tier = 0; b.r = radius(0); b.m = b.r * b.r; }
@@ -292,7 +290,7 @@
     G.bodies = G.bodies.filter((b) => !b.dead);
   }
 
-  // a merge right next to a spare piece knocks it out of the jar
+  // a merge right next to a sock knocks it out of the bag
   function clearJunk(x, y, reach) {
     for (const j of G.bodies) {
       if (j.tier !== JUNK || j.dead || Math.hypot(j.x - x, j.y - y) > reach) continue;
@@ -349,17 +347,17 @@
   const holdLimit = () => Math.max(HOLD_MIN, HOLD0 - (G.level - 1) * HOLD_STEP);
   function levelUp() {
     G.level++;
-    const lid = Math.min(LINE_MAX, LINE0 + (G.level - 1) * LINE_STEP);
+    const floor = H - Math.min(FLOOR_MAX, (G.level - 1) * FLOOR_STEP);
     G.grace = Math.max(G.grace, 1.5);
-    toast(tt(lid > G.lineTarget ? `⬆️ เลเวล ${G.level}! ฝากล่องเลื่อนลง` : `⬆️ เลเวล ${G.level}! หยอดไวขึ้น`), 'news');
-    G.lineTarget = lid;
+    toast(tt(floor < G.floorTarget ? `⬆️ เลเวล ${G.level}! เพื่อนฝากขนมมาด้วย ก้นกระเป๋าแน่นขึ้น` : `⬆️ เลเวล ${G.level}! หยอดไวขึ้น`), 'news');
+    G.floorTarget = floor;
     if (G.level === 2) G.junkIn = 2;
     sfx('levelup');
     track('level', { level: G.level });
   }
   function spawnJunk() {
     addBody(JUNK, JUNK_R + Math.random() * (W - JUNK_R * 2), -JUNK_R, 0, 120);
-    if (!G.junkSeen) { G.junkSeen = true; toast(tt('⚙️ ชิ้นเกินหล่นมา! รวมร่างข้างๆ มันเพื่อเคลียร์')); }
+    if (!G.junkSeen) { G.junkSeen = true; toast(tt('🧦 เพื่อนแอบยัดถุงเท้าใส่กระเป๋า! รวมร่างข้างๆ เพื่อดันออก')); }
     sfx('whoosh');
   }
 
@@ -440,7 +438,7 @@
     G.cd = Math.max(0, G.cd - dt);
     G.landT = Math.max(0, (G.landT || 0) - dt);
     G.grace = Math.max(0, G.grace - dt);
-    G.line += (G.lineTarget - G.line) * Math.min(1, dt * 2);
+    G.floor += (G.floorTarget - G.floor) * Math.min(1, dt * 1.5);
     if (!G.taking && G.cd <= 0) {
       const before = Math.ceil(G.hold);
       G.hold -= dt;
@@ -450,7 +448,7 @@
     if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
     for (const b of G.bodies) if (b.born > 0) b.born -= dt;
     fxTick(dt);
-    const over = G.grace <= 0 && G.bodies.some((b) => b.age > 1.2 && b.y - b.r < G.line && Math.abs(b.vy) < 220);
+    const over = G.grace <= 0 && G.bodies.some((b) => b.age > 1.2 && b.y - b.r < LINE_Y && Math.abs(b.vy) < 220);
     if (over) {
       const before = Math.ceil(DANGER_T - G.danger);
       G.danger += dt;
@@ -466,20 +464,8 @@
     c.clearRect(0, 0, el.jar.width, el.jar.height);
     c.setTransform(k, 0, 0, k, 0, 0);
 
-    // jar background: soft stripes
-    c.fillStyle = '#fff3d6';
-    for (let x = 0; x < W; x += 50) c.fillRect(x, 0, 25, H);
-
-    // the lid: everything above the danger line
-    c.fillStyle = 'rgba(35,31,32,0.05)'; c.fillRect(0, 0, W, G.line);
-    // danger line
+    drawBag(c, G.floor, G.danger > 0);
     const warn = G.danger > 0;
-    c.save();
-    c.setLineDash([10, 8]);
-    c.lineWidth = warn ? 4 : 2.5;
-    c.strokeStyle = warn ? `rgba(232,32,42,${0.55 + 0.45 * Math.sin(performance.now() / 80)})` : 'rgba(232,32,42,0.35)';
-    c.beginPath(); c.moveTo(0, G.line); c.lineTo(W, G.line); c.stroke();
-    c.restore();
 
     // aim guide + held piece
     if (G.running && !G.taking) {
@@ -518,12 +504,49 @@
     if (warn && G.running) {
       const n = Math.max(1, Math.ceil(DANGER_T - G.danger));
       c.font = '700 44px "Fredoka", sans-serif';
-      c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText(String(n), W / 2, G.line + 40);
-      c.fillStyle = '#e8202a'; c.fillText(String(n), W / 2, G.line + 40);
+      c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText(String(n), W / 2, LINE_Y + 40);
+      c.fillStyle = '#e8202a'; c.fillText(String(n), W / 2, LINE_Y + 40);
     }
     if (G.taking) { c.fillStyle = 'rgba(255,194,26,0.12)'; c.fillRect(0, 0, W, H); }
     if (G.ending) { c.fillStyle = `rgba(232,32,42,${0.25 * Math.min(1, G.ending)})`; c.fillRect(0, 0, W, H); }
   }
+  // canvas tote: weave, stitching, the open flap above the zipper, snacks piling up at the bottom
+  function drawBag(c, floor, warn) {
+    c.fillStyle = '#f1e2c4'; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(160,120,60,0.07)';
+    for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2);
+    for (let x = 0; x < W; x += 6) c.fillRect(x, 0, 2, H);
+    c.save();
+    c.setLineDash([9, 7]); c.lineWidth = 2.5; c.strokeStyle = 'rgba(120,84,40,0.45)';
+    c.strokeRect(10, LINE_Y + 14, W - 20, H - LINE_Y - 24);
+    c.restore();
+    // flap above the zipper
+    c.fillStyle = '#e4cfa6'; c.fillRect(0, 0, W, LINE_Y);
+    c.fillStyle = 'rgba(35,31,32,0.08)'; c.fillRect(0, LINE_Y - 6, W, 6);
+    // zipper teeth
+    const pulse = warn ? 0.5 + 0.5 * Math.sin(performance.now() / 80) : 0;
+    c.fillStyle = warn ? `rgb(${200 + 32 * pulse},${40 - 20 * pulse},${40})` : '#8a8f99';
+    for (let x = 4; x < W; x += 10) { c.fillRect(x, LINE_Y - 4, 5, 4); c.fillRect(x + 5, LINE_Y, 5, 4); }
+    // zipper pull
+    c.fillStyle = '#5b6170'; c.strokeStyle = '#231f20'; c.lineWidth = 2;
+    c.beginPath(); c.roundRect ? c.roundRect(W - 34, LINE_Y - 7, 22, 14, 4) : c.rect(W - 34, LINE_Y - 7, 22, 14); c.fill(); c.stroke();
+    c.beginPath(); c.roundRect ? c.roundRect(W - 29, LINE_Y + 5, 12, 20, 5) : c.rect(W - 29, LINE_Y + 5, 12, 20); c.fill(); c.stroke();
+    // snacks your friends asked you to bring
+    if (floor < H - 0.5) {
+      c.fillStyle = '#d9b27a'; c.fillRect(0, floor, W, H - floor);
+      c.strokeStyle = '#231f20'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(0, floor); c.lineTo(W, floor); c.stroke();
+      c.save();
+      c.beginPath(); c.rect(0, floor, W, H - floor); c.clip();
+      c.font = '24px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      const snacks = ['🍪', '🥤', '🍫', '🍿', '🧃', '🍬'];
+      let i = 0;
+      for (let y = floor + 16; y < H + 10; y += 26) for (let x = 18 + ((i % 2) * 13); x < W; x += 34) c.fillText(snacks[(i++ * 7) % snacks.length], x, y);
+      c.restore();
+    }
+  }
+
   function blit(tier, x, y, ang, s) {
     const sp = sprite(tier), k = scale * dpr, half = sp.width / 2 / k;
     const c = ctx;
@@ -648,7 +671,7 @@
 
   /* ---------- score card ---------- */
   const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-  const shareText = () => tt(`🎲 มีเพิลรวมร่าง: ได้ ${G.score} แต้ม ชิ้นใหญ่สุด ${TIERS[G.maxTier].n}`) + `\n${tt('มาแข่งกัน')} 👉 ${URL}`;
+  const shareText = () => tt(`🎒 มีเพิลรวมร่าง: ได้ ${G.score} แต้ม ชิ้นใหญ่สุด ${TIERS[G.maxTier].n}`) + `\n${tt('มาแข่งกัน')} 👉 ${URL}`;
   function rrect(c, x, y, w, h, r) {
     c.beginPath();
     c.moveTo(x + r, y);

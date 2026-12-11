@@ -265,7 +265,7 @@ function setupScreen() {
 
 // ---------------------------------------------------------------- the card up close (shared by every mode)
 let open = null; // { i, scratch, done }
-function openCard({ i, title, skin, card, scratched, local, name, onDone, onClose }) {
+function openCard({ i, title, skin, card, scratched, local, name, onDone, onClose, onCancel }) {
   closeCard(true);
   const m = $("modal");
   $("mTop").textContent = `บัตรใบที่ ${i + 1}`;
@@ -281,7 +281,9 @@ function openCard({ i, title, skin, card, scratched, local, name, onDone, onClos
   sfx("deal");
   $("keep").hidden = !scratched;
   $("revealNow").hidden = scratched;
-  open = { i, scratch: null, onClose, done: scratched };
+  $("mClose").hidden = false;
+  $("mClose").title = scratched ? "ปิด" : "ไม่เอาใบนี้";
+  open = { i, scratch: null, onClose, onCancel, done: scratched, started: false };
   if (scratched) {
     win.classList.add("revealed", "static");
     return;
@@ -291,9 +293,16 @@ function openCard({ i, title, skin, card, scratched, local, name, onDone, onClos
     open.scratch = createScratch(win, {
       skin,
       tiltEl: ticket,
-      onStart: () => sfx("flip"),
+      onStart: () => {
+        // once the foil is touched the card is yours: no putting it back
+        open.started = true;
+        $("mClose").hidden = true;
+        sfx("flip");
+      },
       onReveal: () => {
         open.done = true;
+        $("mClose").hidden = false;
+        $("mClose").title = "ปิด";
         $("revealNow").hidden = true;
         $("keep").hidden = false;
         $("mName").blur();
@@ -323,16 +332,30 @@ function closeCard(silent) {
   document.body.classList.remove("sc-lock");
   if (!silent) o.onClose?.(o.done);
 }
-$("revealNow").onclick = () => open?.scratch?.reveal();
+// close without scratching puts the card back; after scratching it just closes
+function dismissCard() {
+  if (!open) return;
+  const o = open;
+  if (o.scratch && !o.done) {
+    if (o.started) return; // half scratched: finish it
+    closeCard(true);
+    o.onCancel?.();
+  } else closeCard();
+}
+$("revealNow").onclick = () => {
+  if (!open?.scratch) return;
+  open.started = true;
+  open.scratch.reveal();
+};
 $("keep").onclick = () => closeCard();
+$("mClose").onclick = dismissCard;
 $("modal").onclick = (e) => {
-  // tapping outside the ticket closes it only before scratching or after it is done
-  if (e.target === $("modal") && (!open?.scratch || open.done)) closeCard();
+  if (e.target === $("modal")) dismissCard();
 };
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!$("summary").hidden) $("summary").hidden = true;
-  else if (open) closeCard();
+  else if (open) dismissCard();
   else setBig(false);
 });
 
@@ -705,6 +728,16 @@ async function openMine() {
     scratched: !!room.done?.[i],
     onDone: () => {
       if (room?.state?.round === round) write(`live/${code}/done/${i}`, true).catch(() => {});
+    },
+    onCancel: async () => {
+      if (room?.state?.round !== round || room.mine?.[uid()] !== i) return;
+      try {
+        await patch(`live/${code}`, { [`claims/${i}`]: null, [`mine/${uid()}`]: null });
+        toast("วางบัตรคืนแล้ว เลือกใบใหม่ได้เลย");
+      } catch {
+        toast("คืนบัตรไม่สำเร็จ ลองใหม่");
+        openMine();
+      }
     },
   });
 }

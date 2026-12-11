@@ -380,6 +380,27 @@ body.sc-lock {
 .sc-modal[hidden] {
   display: none;
 }
+.sc-mclose {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+}
+.sc-mclose:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.sc-mclose[hidden] {
+  display: none;
+}
 .sc-modal-in {
   display: grid;
   gap: 14px;

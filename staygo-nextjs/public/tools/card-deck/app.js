@@ -387,12 +387,12 @@ function flip(up) {
     G.table.push({ k, by: "host" });
     G.hidden[k] = c;
   }
-  say(up ? `เปิด ${cardName(c)} กลางโต๊ะ` : "คว่ำ 1 ใบกลางโต๊ะ");
+  say(up ? `เปิด ${cardName(c)} กลางโต๊ะ` : "จั่ว 1 ใบลงกลางโต๊ะ");
   sfx("flip");
   return commit();
 }
-$("flipUp").onclick = () => run(() => flip(true));
-$("deckPile").onclick = () => run(() => flip(true));
+// host draws land face down; tap the card on the table to turn it over
+$("deckPile").onclick = () => run(() => flip(false));
 $("flipDown").onclick = () => run(() => flip(false));
 
 // tap a face-down table card to turn it over, a face-up one to turn it back
@@ -405,11 +405,11 @@ $("table").onclick = (e) => {
     if (t.c) {
       G.hidden[t.k] = t.c;
       delete t.c;
-      say(`คว่ำไพ่ของ${nameOf(t.by)}`);
+      say(t.by === "host" ? "คว่ำไพ่กลางโต๊ะ" : `คว่ำไพ่ของ${nameOf(t.by)}`);
     } else {
       t.c = G.hidden[t.k];
       delete G.hidden[t.k];
-      say(`เปิดไพ่ของ${nameOf(t.by)}: ${cardName(t.c)}`);
+      say(t.by === "host" ? `เปิดไพ่กลางโต๊ะ: ${cardName(t.c)}` : `เปิดไพ่ของ${nameOf(t.by)}: ${cardName(t.c)}`);
     }
     sfx("flip");
     return commit();
@@ -552,9 +552,9 @@ function renderHost() {
   $("discardPile").innerHTML = stackHTML(G.discard.length, G.discard[G.discard.length - 1]);
   $("table").innerHTML = tableHTML(G.table);
   $("tableHint").textContent = G.table.some((t) => !t.c)
-    ? "แตะไพ่กลางโต๊ะเพื่อเปิดหรือคว่ำ"
+    ? "แตะไพ่คว่ำเพื่อหงาย แตะอีกครั้งเพื่อคว่ำกลับ"
     : G.deck.length
-      ? "แตะกองจั่วเพื่อเปิด 1 ใบกลางโต๊ะ"
+      ? "แตะกองจั่วเพื่อจั่ว 1 ใบลงกลางโต๊ะ แล้วแตะไพ่เพื่อหงาย"
       : "";
   $("hDealN").textContent = dealLabel(cfg.deal ?? 5);
   $("dealBtn").textContent = cfg.deal === 0 ? "แจกจนหมดกอง" : `แจกทุกคน คนละ ${cfg.deal ?? 5} ใบ`;

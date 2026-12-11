@@ -60,6 +60,7 @@
     // tools
     'lucky-draw': ['ito', 'perudo', 'hues-and-cues'],
     'short-straw': ['sitting-ducks', 'get-bit', 'perudo'],
+    'scratch-card': ['hot-streak', 'get-bit', 'love-letter'],
     'time-bomb': ['bomb-busters', 'hot-streak', 'name-it'],
     'spin-bottle': ['black-stories', 'love-letter', 'forbidden-word'],
     // คุณเป็นสายบอร์ดเกมแบบไหน? (one list per result type)

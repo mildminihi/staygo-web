@@ -29,6 +29,14 @@ export const HOME_TOOLS_PER_CATEGORY = 4;
 
 export const TOOLS: Tool[] = [
   {
+    href: '/tools/scratch-card/',
+    category: 'party',
+    icon: '🎟️',
+    label: 'บัตรขูด',
+    description: 'ตั้งเองว่าบัตรแต่ละใบมีอะไร แล้วให้ทุกคนหยิบไปขูดลุ้นด้วยนิ้ว เล่นบนจอเดียวหรือขูดจากมือถือตัวเองผ่านห้องออนไลน์ ใช้จับรางวัล หาคนโดน หรือแจกบทลับ',
+    isNew: true,
+  },
+  {
     href: '/tools/auction/',
     category: 'party',
     icon: '🔨',

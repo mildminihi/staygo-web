@@ -39,7 +39,7 @@
         ".validate": "$code.matches(/^[A-Z2-9]{4}$/)",
         "meta": {
           ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || data.child('hostUid').val() === auth.uid)",
-          ".validate": "newData.hasChildren(['hostUid', 'kind', 'createdAt']) && newData.child('kind').val().matches(/^(buzzer|vote|speed-draw|secret-roles|adventure|scribble-spy|auction|blind-draw)$/)"
+          ".validate": "newData.hasChildren(['hostUid', 'kind', 'createdAt']) && newData.child('kind').val().matches(/^(buzzer|vote|speed-draw|secret-roles|adventure|scribble-spy|auction|blind-draw|scratch)$/)"
         },
         "players": {
           "$uid": {
@@ -158,6 +158,30 @@
             }
           }
         },
+        "claims": {
+          ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+          "$i": {
+            ".write": "auth != null && !data.exists() && root.child('live').child($code).child('players').child(auth.uid).exists() && root.child('live').child($code).child('state').child('open').val() === true && root.child('liveScratch').child($code).child('cards').child($i).exists()",
+            ".validate": "newData.val() === auth.uid && (newData.parent().parent().child('mine').child(auth.uid).val() + '') === $i"
+          }
+        },
+        "mine": {
+          ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "newData.isNumber() && newData.parent().parent().child('claims').child(newData.val() + '').val() === auth.uid"
+          }
+        },
+        "done": {
+          ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+          "$i": {
+            ".write": "auth != null && root.child('live').child($code).child('claims').child($i).val() === auth.uid",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "shown": {
+          ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid"
+        },
         "$other": {
           ".validate": false
         },
@@ -181,6 +205,18 @@
         ".read": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
         "$uid": {
           ".read": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "liveScratch": {
+      "$code": {
+        ".validate": "$code.matches(/^[A-Z2-9]{4}$/)",
+        ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+        ".read": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+        "cards": {
+          "$i": {
+            ".read": "auth != null && root.child('live').child($code).child('claims').child($i).val() === auth.uid"
+          }
         }
       }
     },

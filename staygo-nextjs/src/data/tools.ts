@@ -29,6 +29,14 @@ export const HOME_TOOLS_PER_CATEGORY = 4;
 
 export const TOOLS: Tool[] = [
   {
+    href: '/tools/card-deck/',
+    category: 'boardgame',
+    icon: '🃏',
+    label: 'สำรับไพ่',
+    description: 'จอกลางเป็นโต๊ะ โฮสต์สับและแจกไพ่ลงมือถือทุกคน จั่วเพิ่ม ลงกลางโต๊ะ คว่ำ ทิ้ง ส่งให้เพื่อน และเลือกโชว์หรือซ่อนไพ่ในมือได้ เล่นเกมไพ่อะไรก็ได้โดยไม่ต้องมีไพ่จริง',
+    isNew: true,
+  },
+  {
     href: '/tools/scratch-card/',
     category: 'party',
     icon: '🎟️',

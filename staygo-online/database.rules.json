@@ -39,7 +39,7 @@
         ".validate": "$code.matches(/^[A-Z2-9]{4}$/)",
         "meta": {
           ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || data.child('hostUid').val() === auth.uid)",
-          ".validate": "newData.hasChildren(['hostUid', 'kind', 'createdAt']) && newData.child('kind').val().matches(/^(buzzer|vote|speed-draw|secret-roles|adventure|scribble-spy|auction|blind-draw|scratch)$/)"
+          ".validate": "newData.hasChildren(['hostUid', 'kind', 'createdAt']) && newData.child('kind').val().matches(/^(buzzer|vote|speed-draw|secret-roles|adventure|scribble-spy|auction|blind-draw|scratch|deck)$/)"
         },
         "players": {
           "$uid": {
@@ -182,6 +182,22 @@
         "shown": {
           ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid"
         },
+        "faceup": {
+          ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+          "$uid": {
+            "$card": {
+              ".write": "auth != null && auth.uid === $uid && root.child('liveDeck').child($code).child('hands').child($uid).child($card).exists()",
+              ".validate": "newData.val() === true"
+            }
+          }
+        },
+        "req": {
+          ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null && !data.exists() && root.child('live').child($code).child('players').child(auth.uid).exists()",
+            ".validate": "$id.matches(/^[a-z0-9]{6,24}$/) && newData.hasChildren(['uid', 'a', 't']) && newData.child('uid').val() === auth.uid && newData.child('t').val() === now && newData.child('a').isString() && newData.child('a').val().length <= 12 && (!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().length <= 400)) && (!newData.child('to').exists() || (newData.child('to').isString() && newData.child('to').val().length <= 64))"
+          }
+        },
         "$other": {
           ".validate": false
         },
@@ -216,6 +232,18 @@
         "cards": {
           "$i": {
             ".read": "auth != null && root.child('live').child($code).child('claims').child($i).val() === auth.uid"
+          }
+        }
+      }
+    },
+    "liveDeck": {
+      "$code": {
+        ".validate": "$code.matches(/^[A-Z2-9]{4}$/)",
+        ".write": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+        ".read": "auth != null && root.child('live').child($code).child('meta').child('hostUid').val() === auth.uid",
+        "hands": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid"
           }
         }
       }

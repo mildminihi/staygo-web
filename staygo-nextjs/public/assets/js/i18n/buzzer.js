@@ -63,6 +63,8 @@
     "ปิดห้องนี้? ผู้เล่นทุกคนจะหลุดจากห้อง": "Close this room? Every player will be disconnected",
     "อันดับ 1!": "#1!",
     "รอ…": "Wait…",
+    "กดแล้ว": "Pressed",
+    "กดแล้ว รอผลจากจอโฮสต์": "Pressed! Waiting for the host screen",
     "🎉 คุณกดก่อนใคร!": "🎉 You were first!",
     "โฮสต์ล็อกปุ่มอยู่ รอเริ่มคำถาม": "The host has locked the buzzers. Wait for the question",
     "คุณถูกเอาออกจากห้อง": "You were removed from the room",

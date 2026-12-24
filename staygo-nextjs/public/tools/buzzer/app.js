@@ -1,6 +1,9 @@
 // Buzzer: host screen shows the press order; each player's phone is a big button.
+// Only the host listens to the whole room. Phones listen to the round state and their own data, so a
+// press isn't broadcast to everyone; the host works out the order and publishes who was first
+// (state/first) and each presser's rank (players/{uid}/rank).
 import {
-  connect, createRoom, joinRoom, leaveRoom, watchRoom, roomMeta, normalizeCode,
+  connect, createRoom, joinRoom, leaveRoom, watchRoom, watch, roomMeta, normalizeCode,
   write, patch, remove, serverTime, uid, loadSession, clearSession, joinUrl, qrSvg,
   $, esc, toast, beep, copyText, sfx,
 } from "/assets/js/live-room.js";
@@ -85,8 +88,57 @@ async function enterHost(c) {
   unwatch = watchRoom(c, (v) => {
     room = v;
     if (!v?.meta) return closedRoom();
-    renderHost();
+    scheduleRender();
+    schedulePublish();
   });
+}
+
+// Draws the first change at once, then at most every 100 ms, so a burst of presses is a few redraws.
+// A timer rather than requestAnimationFrame: the sounds must still play when the tab is in the background.
+const RENDER_MS = 100;
+let renderTimer = null;
+let lastRender = 0;
+function scheduleRender() {
+  renderTimer ||= setTimeout(() => {
+    renderTimer = null;
+    if (role !== "host" || !room?.meta) return;
+    renderHost();
+    lastRender = performance.now();
+  }, Math.max(0, lastRender + RENDER_MS - performance.now()));
+}
+// Leaves the list alone when nothing in it changed (a press doesn't touch the player list).
+const drawn = {};
+function setHtml(id, html) {
+  if (drawn[id] === html) return;
+  drawn[id] = html;
+  $(id).innerHTML = html;
+}
+
+// Batches a burst of presses into one write. Only what changed is sent, so the echo of our own write stops here.
+let publishTimer = null;
+function schedulePublish() {
+  publishTimer ||= setTimeout(publishOrder, 40);
+}
+function stopPublish() {
+  clearTimeout(publishTimer);
+  publishTimer = null;
+}
+function publishOrder() {
+  publishTimer = null;
+  if (role !== "host" || !room?.state) return;
+  const round = room.state.round;
+  const order = pressOrder();
+  const changes = {};
+  order.forEach((b, i) => {
+    const p = room.players?.[b.id];
+    if (p && (p.rank?.round !== round || p.rank.n !== i + 1)) changes[`players/${b.id}/rank`] = { round, n: i + 1 };
+  });
+  if (order.length) {
+    const name = room.players?.[order[0].id]?.name || "";
+    const cur = room.state.first;
+    if (cur?.round !== round || cur.name !== name) changes["state/first"] = { round, name };
+  }
+  if (Object.keys(changes).length) patch(`live/${code}`, changes).catch(() => {});
 }
 
 function sortedPlayers() {
@@ -110,7 +162,7 @@ function renderHost() {
   $("lockTag").hidden = !state.locked;
   $("lockBtn").innerHTML = state.locked ? "🔓 ปลดล็อก <small>(L)</small>" : "🔒 ล็อกปุ่ม <small>(L)</small>";
   $("playerCount").textContent = `(${players.filter((p) => p.online).length}/${players.length})`;
-  $("playerList").innerHTML = players.length
+  setHtml("playerList", players.length
     ? players
         .map(
           (p) => `<li><span class="tl-dot${p.online ? " on" : ""}"></span><span class="bz-pname">${esc(p.name)}</span>
@@ -118,7 +170,7 @@ function renderHost() {
           <span class="bz-pbtns tl-nobig"><button data-score="${p.id}" data-d="1" aria-label="บวกแต้ม">+1</button><button data-score="${p.id}" data-d="-1" aria-label="ลบแต้ม">−1</button><button data-kick="${p.id}" aria-label="เอาออก">✕</button></span></li>`,
         )
         .join("")
-    : '<li class="tl-hint">ยังไม่มีใครเข้าห้อง</li>';
+    : '<li class="tl-hint">ยังไม่มีใครเข้าห้อง</li>');
 
   const order = pressOrder();
   const first = order[0];
@@ -130,14 +182,14 @@ function renderHost() {
   seenPlayers = players.length;
   $("buzzEmpty").hidden = order.length > 0;
   $("buzzEmpty").textContent = state.locked ? "ล็อกปุ่มอยู่ กด ปลดล็อก เพื่อเริ่ม" : "รอคนกด…";
-  $("buzzList").innerHTML = order
+  setHtml("buzzList", order
     .map(
       (b, i) => `<li class="${i === 0 ? "first" : ""}"><span class="bz-rank tl-num">${i + 1}</span>
         <span class="bz-bname">${esc(names[b.id] || "?")}</span>
         <span class="bz-delta tl-num">${i === 0 ? "ก่อนใคร!" : `+${((b.t - first.t) / 1000).toFixed(2)} วิ`}</span>
         ${i === 0 ? `<button class="sg-btn small yellow tl-nobig" data-score="${b.id}" data-d="1">+1 แต้ม</button>` : ""}</li>`,
     )
-    .join("");
+    .join(""));
 }
 
 $("host").addEventListener("click", (e) => {
@@ -182,6 +234,7 @@ $("endRoom").onclick = async () => {
   if (!confirm("ปิดห้องนี้? ผู้เล่นทุกคนจะหลุดจากห้อง")) return;
   const c = code;
   unwatch?.();
+  stopPublish();
   for (const id of Object.keys(room?.players || {})) await remove(`live/${c}/players/${id}`).catch(() => {});
   await remove(`live/${c}/buzz`).catch(() => {});
   await remove(`live/${c}/state`).catch(() => {});
@@ -193,47 +246,78 @@ $("endRoom").onclick = async () => {
 };
 
 // ---------------------------------------------------------------- player
+let mine; // my press this round: undefined = not loaded yet, null = not pressed
+
 function enterPlayer(c) {
   code = c;
   role = "player";
   joined = false;
+  room = {};
+  mine = undefined;
   show("player");
   $("meCode").textContent = c;
   unwatch?.();
-  unwatch = watchRoom(c, (v) => {
-    room = v;
-    if (!v?.meta) return closedRoom();
-    const me = v.players?.[uid()];
-    if (!me) {
-      if (joined) return kicked();
-      return;
-    }
-    joined = true;
-    renderPlayer(me);
-  });
+  let round = null;
+  let offMine = null;
+  let live = true;
+  const base = `live/${c}`;
+  // each callback can end the session, so later ones must not touch the page
+  const on = (path, cb) => watch(path, (v) => live && cb(v));
+  const offs = [
+    on(`${base}/meta`, (v) => {
+      if (!v) closedRoom();
+    }),
+    on(`${base}/state`, (v) => {
+      room.state = v || { round: 1, locked: false };
+      if (room.state.round !== round) {
+        if (round !== null) mine = null;
+        round = room.state.round;
+        offMine?.();
+        offMine = on(`${base}/buzz/${round}/${uid()}`, (b) => {
+          mine = b;
+          renderPlayer();
+        });
+      }
+      renderPlayer();
+    }),
+    on(`${base}/players/${uid()}`, (v) => {
+      room.me = v;
+      if (v) joined = true;
+      else if (joined) return kicked();
+      renderPlayer();
+    }),
+  ];
+  unwatch = () => {
+    live = false;
+    offMine?.();
+    for (const off of offs) off();
+  };
 }
 
-function renderPlayer(me) {
-  const state = room.state || { round: 1, locked: false };
-  const order = pressOrder();
-  const myRank = order.findIndex((b) => b.id === uid()) + 1;
+function renderPlayer() {
+  const { state, me } = room;
+  if (!state || !me || mine === undefined) return;
+  const first = state.first?.round === state.round ? state.first : null;
+  const myRank = mine && me.rank?.round === state.round ? me.rank.n : 0;
+  const waiting = mine && !myRank; // pressed, the host hasn't sent the rank yet
   const sig = `${state.round}-${myRank}-${state.locked}`;
   if (sig !== playerSig) {
     if (myRank === 1 && playerSig && !playerSig.endsWith("-1-false") ) sfx("win");
-    else if (!state.locked && !myRank && playerSig && (playerSig.endsWith("true") || !playerSig.startsWith(state.round + "-"))) sfx("notify");
+    else if (!state.locked && !mine && playerSig && (playerSig.endsWith("true") || !playerSig.startsWith(state.round + "-"))) sfx("notify");
     playerSig = sig;
   }
   $("meName").textContent = me.name;
   $("meScore").textContent = me.score || 0;
   const btn = $("buzz");
-  btn.disabled = state.locked || myRank > 0;
-  btn.className = "bz-buzz" + (myRank === 1 ? " won" : myRank > 1 ? " late" : state.locked ? " locked" : "");
-  btn.textContent = myRank === 1 ? "อันดับ 1!" : myRank > 1 ? `อันดับ ${myRank}` : state.locked ? "รอ…" : "กด!";
+  btn.disabled = state.locked || !!mine;
+  btn.className = "bz-buzz" + (myRank === 1 ? " won" : mine ? " late" : state.locked ? " locked" : "");
+  btn.textContent = myRank === 1 ? "อันดับ 1!" : myRank > 1 ? `อันดับ ${myRank}` : waiting ? "กดแล้ว" : state.locked ? "รอ…" : "กด!";
   $("buzzStatus").textContent =
     myRank === 1 ? "🎉 คุณกดก่อนใคร!" :
-    myRank > 1 ? `คุณกดเป็นอันดับ ${myRank} · ${room.players?.[order[0].id]?.name || ""} กดก่อน` :
+    myRank > 1 ? `คุณกดเป็นอันดับ ${myRank} · ${first?.name || ""} กดก่อน` :
+    waiting ? "กดแล้ว รอผลจากจอโฮสต์" :
     state.locked ? "โฮสต์ล็อกปุ่มอยู่ รอเริ่มคำถาม" :
-    order.length ? `${room.players?.[order[0].id]?.name || "มีคน"} กดไปแล้ว ยังกดต่อได้` : `รอบที่ ${state.round} · พร้อมแล้ว กดได้เลย!`;
+    first ? `${first.name || "มีคน"} กดไปแล้ว ยังกดต่อได้` : `รอบที่ ${state.round} · พร้อมแล้ว กดได้เลย!`;
 }
 
 async function press() {

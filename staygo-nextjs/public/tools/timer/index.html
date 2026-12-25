@@ -124,6 +124,7 @@
 
           <!-- Timer Display -->
           <div class="timer-display-container" id="timerDisplay">
+            <div class="timer-glass" id="timerGlass" aria-hidden="true" hidden></div>
             <div class="timer-display" id="timerValue">00:00:00</div>
             <div class="timer-milliseconds" id="timerMs" style="display: none;">.000</div>
           </div>
@@ -241,6 +242,13 @@
           
           // Countdown state
           this.countdownTime = 0; // in milliseconds
+          import('/assets/js/fx3d/sprites.js')
+            .then((m) => {
+              if (!m.bake('hourglass', 64, { view: 'front' })) return;
+              this.S3 = m;
+              if (document.querySelector('.timer-mode-tab.active')?.dataset.mode !== 'stopwatch') this.drawGlass(this.countdownRemaining, false);
+            })
+            .catch((e) => console.warn('3D pictures unavailable', e));
           this.countdownRemaining = 0;
           
           // Stopwatch state
@@ -504,11 +512,24 @@
           }
         }
 
+        // 3D hourglass whose sand follows the countdown (assets/js/fx3d/sprites.js)
+        drawGlass(ms, stopwatch) {
+          const el = document.getElementById('timerGlass');
+          el.hidden = stopwatch || !this.S3;
+          if (el.hidden) return;
+          const f = this.countdownTime ? Math.round((1 - ms / this.countdownTime) * 60) / 60 : 0;
+          if (f === this.glassF) return;
+          if (this.glassF > 0.5 && f === 0) el.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+          this.glassF = f;
+          this.S3.show(el, 'hourglass', 132, { f, view: 'front', yaw: 0.35, ink: 0.014 });
+        }
+
         updateDisplay(ms, showMs = false) {
           const formatted = this.formatTime(ms, showMs);
           const parts = formatted.split('.');
           
           document.getElementById('timerValue').textContent = parts[0];
+          this.drawGlass(ms, showMs);
           
           if (showMs && parts[1]) {
             document.getElementById('timerMs').textContent = '.' + parts[1];

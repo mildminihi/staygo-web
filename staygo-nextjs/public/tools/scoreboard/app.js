@@ -265,6 +265,9 @@
       )
       .join('');
     $('summary').hidden = false;
+    import('/assets/js/fx3d/sprites.js')
+      .then((m) => m.show($('sumTrophy'), 'trophy', 120, { spin: 6, view: 'front', ink: 0.014 }))
+      .catch((e) => console.warn('3D pictures unavailable', e));
     sfx('fanfare');
   });
   const closeSummary = () => ($('summary').hidden = true);

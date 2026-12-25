@@ -175,6 +175,23 @@ export function outline(geometry, scale = 1.05) {
   return m;
 }
 
+/** Box with rounded edges; keeps the UVs and one material group per side. */
+export function roundedBox(w, h, d, r) {
+  const g = new THREE.BoxGeometry(w, h, d, 24, 24, 14);
+  const p = g.attributes.position, n = g.attributes.normal;
+  const lim = [w / 2 - r, h / 2 - r, d / 2 - r];
+  const v = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    c.set(...v.toArray().map((x, k) => Math.max(-lim[k], Math.min(lim[k], x))));
+    v.sub(c).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+    c.addScaledVector(v, r);
+    p.setXYZ(i, c.x, c.y, c.z);
+  }
+  return g;
+}
+
 /** Texture from a 2D drawing. draw(ctx, w, h) */
 export function drawTexture(w, h, draw) {
   const c = document.createElement("canvas");

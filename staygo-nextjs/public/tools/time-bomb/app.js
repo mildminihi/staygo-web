@@ -94,6 +94,21 @@ function nextTopic() {
 
 // ---------------------------------------------------------------- round
 const stage = $("stage");
+// 3D bomb and blast (assets/js/fx3d/sprites.js); the drawn bomb stays when WebGL is missing.
+// The fuse flickers at a fixed speed, so the picture never says how much time is left.
+let S3 = null;
+(document.fonts ? document.fonts.load('800 40px Kanit').catch(() => {}) : Promise.resolve())
+  .then(() => import("/assets/js/fx3d/sprites.js"))
+  .then((m) => {
+    const b = document.createElement("div");
+    if (!m.show(b, "bomb", 340, { loop: 0.9, view: "front", ink: 0.012 })) return;
+    S3 = m;
+    b.className = $("bomb").getAttribute("class") + " is-3d";
+    $("bomb").replaceWith(b);
+    b.id = "bomb";
+    $("boom").classList.toggle("is-3d", !reduced);
+  })
+  .catch((e) => console.warn("3D pictures unavailable", e));
 let phase = "idle"; // idle | count | live | boom | done
 let timers = [];
 let passes = 0;
@@ -215,6 +230,7 @@ function explode() {
   if (!reduced) stage.classList.add("shake");
   $("bomb").classList.add("gone");
   $("boom").hidden = false;
+  if (S3 && !reduced) S3.show($("boom"), "boom", 460, { once: 0.85, view: "flat", ink: 0.008 });
   window.SFX?.play("explode");
   navigator.vibrate?.([400, 80, 300]);
   const f = $("flash");

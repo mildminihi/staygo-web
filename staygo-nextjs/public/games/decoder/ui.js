@@ -119,6 +119,8 @@ function createGuessEntry(attemptNumber, guess) {
 
 // Add confetti effect for victory
 function showConfetti() {
+    if (window.SFX && window.SFX.confetti) return; // sfx.js throws 3D confetti with the winning sound
+
     // Simple confetti using emoji
     const confettiEmojis = ['🎉', '🎊', '✨', '🌟', '💫', '⭐'];
     const container = document.body;

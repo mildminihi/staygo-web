@@ -315,6 +315,8 @@
         showCountdown();
       }
 
+      const dropIn = () => countdownNumber.getAnimations().forEach((a) => { a.currentTime = 0; a.play(); });
+
       function showCountdown() {
         countdownOverlay.classList.add('active');
         let count = 3;
@@ -327,10 +329,12 @@
           
           if (count > 0) {
             countdownNumber.textContent = count;
+            dropIn();
             playCountdownBeep();
           } else {
             clearInterval(countdownInterval);
             countdownNumber.textContent = 'เริ่ม!';
+            dropIn();
             playStartBeep();
             
             setTimeout(() => {

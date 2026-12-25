@@ -53,13 +53,25 @@ body.sg-skin {
 .tile {
   background: var(--sg-blue);
   border: 2px solid var(--sg-ink);
-  border-radius: 6px;
+  border-radius: min(6px, .3em);
   font-family: var(--sg-font-card);
   text-shadow: 0 2px 0 var(--sg-ink);
-  box-shadow: none;
+  /* a moulded plate: lit from the top left, in em so it thins out on dense boards */
+  background-image: radial-gradient(120% 90% at 22% 8%, rgba(255,255,255,.42), rgba(255,255,255,0) 58%), linear-gradient(160deg, rgba(255,255,255,.08) 45%, rgba(8,24,70,.28));
+  box-shadow: inset .09em .12em 0 rgba(255,255,255,.42), inset -.09em -.17em 0 rgba(8,24,70,.38), 0 0 0 2px var(--sg-ink); /* the last one plugs the corners, where the picture showed through */
+  /* no fade: a tile that comes back must cover the picture at once */
+  transition: transform .16s cubic-bezier(.2,.8,.3,1.3), background-color .16s;
 }
-.tile:nth-child(odd) { background: #2b8ce6; }
-.tile:hover { background: var(--sg-yellow); border-color: var(--sg-ink); color: var(--sg-ink); text-shadow: none; box-shadow: none; }
+.tile:nth-child(odd) { background-color: #2b8ce6; }
+.tile:hover {
+  background-color: var(--sg-yellow);
+  border-color: var(--sg-ink);
+  color: var(--sg-ink);
+  text-shadow: 0 1px 0 rgba(255,255,255,.6);
+  transform: translateY(-3%) scale(1.08);
+  box-shadow: inset .09em .12em 0 rgba(255,255,255,.7), inset -.09em -.17em 0 rgba(150,84,0,.4), 0 .3em .5em rgba(0,0,0,.45);
+}
+.tile:active { transform: scale(.97); }
 
 .stat-item { border: 2.5px solid var(--sg-ink); border-radius: 14px; box-shadow: 0 2px 0 var(--sg-ink); }
 .stat-value { color: var(--sg-blue); }
@@ -73,3 +85,106 @@ body.sg-skin {
 }
 .header .container { padding-top: 0; padding-bottom: 0; }
 @media (max-width: 600px) { .game-container { padding-top: 64px; } }
+
+/* Host controls use the existing STAYGO buttons and stay tucked away until needed. */
+#playArea [hidden], #deck[hidden] { display: none; }
+.game-container .control-group { margin-bottom: 0; }
+#createBtn { align-self: center; min-width: 50%; }
+.rb-actions:not([hidden]) { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.rb-actions .button { margin: 0; padding-inline: 14px; }
+.game-container summary {
+  padding: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.rb-deck, #scores {
+  background: #fff;
+  border: 2px solid var(--sg-ink);
+  border-radius: 14px;
+  color: var(--sg-ink);
+}
+.rb-deck[open], #scores[open] { padding: 0 10px 14px; }
+.rb-deck p { margin: 0 0 10px; font-size: 14px; }
+#imageList { max-height: 260px; overflow: auto; padding: 0; margin: 14px 0 0; }
+#imageList li, #teams > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 0;
+}
+#imageList li + li { border-top: 1px solid var(--sk-line); }
+#imageList span { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+#imageList button, #teams button {
+  flex: 0 0 44px;
+  height: 44px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--sg-ink);
+  background: white;
+  border-radius: 12px;
+  border: 2px solid var(--sg-ink);
+  cursor: pointer;
+}
+#imageList button:disabled { opacity: .35; cursor: default; }
+#imageList button:last-child { color: #ac1628; }
+#scores { margin: 16px auto 0; max-width: 900px; }
+#teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 6px 20px;
+  margin-bottom: 12px;
+}
+#teams input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  background: #f5f6f8;
+  border: 1px solid var(--sk-line);
+  border-radius: 8px;
+  padding: 8px 6px;
+  height: 44px;
+}
+#teams output { font-size: 22px; font-weight: 700; min-width: 2.2em; }
+#teams button:last-child { background: var(--sg-yellow); }
+#roundStatus:not(:empty) { padding-top: 12px; font-weight: 600; }
+.tiles-overlay .tile { min-width: 0; min-height: 0; padding: 0; overflow: hidden; appearance: none; }
+.game-container :focus-visible { outline: 3px solid #153980; outline-offset: 2px; }
+.tiles-overlay .tile:focus-visible { outline: 3px solid var(--sg-yellow); outline-offset: -4px; }
+#playArea:fullscreen {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 8px;
+  gap: 10px;
+  background: #17171d;
+  color: white;
+  overflow: auto;
+}
+#playArea:fullscreen .stats-panel { display: none !important; }
+#playArea:fullscreen #scores { width: 100%; margin: 0 auto; }
+#playArea:fullscreen .board-container {
+  flex: 1 0 50%;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: auto;
+}
+@media (max-width: 768px) {
+  .game-container .control-group { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .control-group .input-field:first-child { grid-column: 1 / -1; }
+  #createBtn { width: 100%; }
+  #boardActions:not([hidden]), .game-container .stats-panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 10px;
+  }
+  .stats-panel .stat-item { min-width: 0; padding: 6px; }
+  .rb-actions .button { padding: 4px; font-size: 14px; min-height: 44px; height: auto; }
+  .game-container .board-container { height: min(60vh, 105vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-container .tile, .game-container .button { transition: none; }
+}

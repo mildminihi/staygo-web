@@ -455,3 +455,5 @@ body.tl-big .au-lot-img.noimg {
 body.tl-big .au-lot-img.noimg span {
   font-size: 110px;
 }
+
+.au-gavel.is-3d { display: block; margin: -6px auto 0; }

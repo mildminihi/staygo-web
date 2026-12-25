@@ -143,6 +143,18 @@ function priceNotes(it) {
 }
 
 /** Big item card used on the host stage and on phones. */
+// 3D gavel on the "sold" banner: strikes once per lot, then rests
+let S3 = null;
+const struck = new Set();
+function gavel(root, L) {
+  const el = root.querySelector(".au-gavel");
+  if (!el || !S3) return;
+  const first = !struck.has(L.cur.id);
+  struck.add(L.cur.id);
+  if (S3.show(el, "gavel", 96, { view: "front", yaw: 0.2, ink: 0.016, ...(first ? { once: 0.6 } : {}) })) el.classList.add("is-3d");
+}
+import("/assets/js/fx3d/sprites.js").then((m) => (S3 = m)).catch((e) => console.warn("3D pictures unavailable", e));
+
 function lotHTML(L, { big = false, me = null } = {}) {
   const { item, high, remain, status, cur } = L;
   const cd = S().cd || 3000;
@@ -151,7 +163,7 @@ function lotHTML(L, { big = false, me = null } = {}) {
     const w = status === "sold" ? item.winner : high.uid;
     const p = status === "sold" ? item.price : high.amount;
     const name = status === "sold" ? item.winnerName || nameOf(w) : nameOf(w);
-    banner = `<div class="au-sold${w === me ? " me" : ""}">🔨 ขายแล้ว! <b data-i18n-skip>${esc(name)}</b> ได้ไปที่ <b class="tl-num">${money(p)}</b>${w === me ? "<br>🎉 ของคุณ!" : ""}</div>`;
+    banner = `<div class="au-sold${w === me ? " me" : ""}"><span class="au-gavel">🔨</span> ขายแล้ว! <b data-i18n-skip>${esc(name)}</b> ได้ไปที่ <b class="tl-num">${money(p)}</b>${w === me ? "<br>🎉 ของคุณ!" : ""}</div>`;
   } else if (status === "unsold") {
     banner = `<div class="au-sold none">ไม่มีใครประมูลชิ้นนี้</div>`;
   } else if (status === "closed") {
@@ -291,6 +303,7 @@ function renderStage(L) {
             : `<button class="sg-btn" data-act="skip">ข้ามชิ้นนี้ (ไม่มีคนซื้อ)</button>`
       }
     </div>`;
+  gavel($("stage"), L);
 }
 
 $("stage").onclick = async (e) => {
@@ -670,6 +683,7 @@ function renderPlayer() {
           <button class="sg-btn" data-bid="custom" ${bidding ? "disabled" : ""}>บิด</button></div>`;
   }
   box.innerHTML = `<div class="sg-panel">${lotHTML(L, { me })}</div>${controls ? `<div class="sg-panel tl-stack au-controls">${controls}</div>` : ""}`;
+  gavel(box, L);
   if (focused) {
     const el = document.getElementById("customBid");
     el?.focus();

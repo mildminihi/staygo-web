@@ -92,14 +92,17 @@ function tally() {
   return { counts, total: Object.keys(votes).length, mine: votes[uid()] ?? null };
 }
 
+const lastPct = {}; // bars grow from where they were, not from zero, when a vote comes in
 function barsHTML(poll, counts, total, { reveal, mine }) {
   const max = Math.max(0, ...counts);
   return poll.options
     .map((o, i) => {
       const pct = total ? Math.round((counts[i] / total) * 100) : 0;
       const win = reveal && max > 0 && counts[i] === max;
+      const key = `${poll.id}/${i}`, from = lastPct[key] || 0;
+      if (reveal) lastPct[key] = pct;
       return `<div class="vt-bar${win ? " win" : ""}${mine === i ? " mine" : ""}">
-        <div class="vt-fill" style="width:${reveal ? pct : 0}%"></div>
+        <div class="vt-fill" style="--from:${from}%;width:${reveal ? pct : 0}%"></div>
         <span class="vt-opt">${win ? "🏆 " : ""}${esc(o)}${mine === i ? ' <small>(คุณ)</small>' : ""}</span>
         <span class="vt-n tl-num">${reveal ? `${counts[i]} · ${pct}%` : ""}</span></div>`;
     })

@@ -1,1 +1,9 @@
 /* STAYGO skin tweaks for this game (loaded after /assets/css/staygo-skin.css) */
+
+/* the player whose turn it is stands up from the table */
+.timer-grid { perspective: 1100px; }
+.timer-card { transform: rotateX(14deg) scale(0.96); transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.3s, background 0.2s; }
+.timer-card.active { transform: translateY(-6px) translateZ(34px); box-shadow: 0 5px 0 var(--sg-ink), 0 22px 26px rgba(35, 31, 32, 0.22); }
+.countdown-number { animation: ct-drop 0.8s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes ct-drop { from { transform: perspective(500px) translateZ(320px) rotateX(-50deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .timer-card { transform: none; transition: none; } .countdown-number { animation: none; } }

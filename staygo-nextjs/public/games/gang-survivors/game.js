@@ -232,6 +232,7 @@
 
   /* ---------- view ---------- */
   let W = 0, H = 0, DPR = 1, SC = 1;
+  let tableLight;
   const view = () => ({ hw: W / SC / 2, hh: H / SC / 2 });
   function resize() {
     W = el.stage.clientWidth || innerWidth; H = el.stage.clientHeight || innerHeight;
@@ -239,6 +240,12 @@
     SC = clamp(Math.min(W, H) / 480, 0.72, 1.35);
     el.cv.width = Math.round(W * DPR); el.cv.height = Math.round(H * DPR);
     ART.setRes(DPR * SC);
+    // Keep the pool of warm light in screen space. Only tint the board,
+    // never the danger zones, sprites or HUD.
+    tableLight = ctx.createRadialGradient(W * 0.46, H * 0.45, 0, W / 2, H / 2, Math.hypot(W, H) * 0.52);
+    tableLight.addColorStop(0, 'rgba(255,247,178,.22)');
+    tableLight.addColorStop(0.55, 'rgba(255,255,210,0)');
+    tableLight.addColorStop(1, 'rgba(15,57,75,.30)');
   }
 
   /* ---------- spawning ---------- */
@@ -1276,6 +1283,12 @@
       const s = ART.tile(v);
       c.drawImage(s.c, tx * TS, ty * TS, TS + 0.5, TS + 0.5);
     }
+    if (tableLight) {
+      c.save();
+      c.setTransform(DPR, 0, 0, DPR, 0, 0);
+      c.fillStyle = tableLight; c.fillRect(0, 0, W, H);
+      c.restore();
+    }
     const sm = sizeMul();
     // rule zones + sand pulses on the floor
     for (const f of S.fx) {
@@ -1322,7 +1335,7 @@
       c.beginPath(); c.arc(T.x, T.y, T.r, 0, Math.PI * 2); c.fill(); c.stroke(); c.setLineDash([]);
     }
     // gems + chests
-    for (const g of S.gems) ART.draw(c, ART.proj(g.v >= 5 ? 'gem5' : g.v >= 2 ? 'gem2' : 'gem1'), g.x, g.y);
+    for (const g of S.gems) ART.draw(c, ART.proj(g.v >= 5 ? 'gem5' : g.v >= 2 ? 'gem2' : 'gem1', S.t * 2.6 + g.x), g.x, g.y);
     for (const ch of S.chests) { ART.draw(c, ART.proj('chest'), ch.x, ch.y + Math.sin(ch.t * 4) * 2, 1.4); }
     for (const b of S.potions) { ART.draw(c, ART.proj('potion'), b.x, b.y + Math.sin(b.t * 4) * 2, 1.3); }
     // everything with feet, sorted by y
@@ -1334,13 +1347,13 @@
     if (S.decoy) list.push(S.decoy);
     list.sort((a, b) => a.y - b.y);
     for (const e of list) {
-      if (e.obstacle) { ART.draw(c, ART.obstacle(e.kind, e.hue), e.x, e.y, e.r / 40, e.flip); continue; }
+      if (e.obstacle) { ART.draw(c, ART.obstacle(e.kind, e.hue), e.x, e.y, e.r / 40, e.kind !== 'box' && e.flip); continue; }
       if (e === p) { drawPlayer(c, sm); continue; }
-      if (e === S.bud) { ART.draw(c, ART.character(S.buddy, e.moving ? 1 + (Math.floor(e.anim) % 2) : 0), e.x, e.y, 0.82 * sm, e.face < 0); continue; }
+      if (e === S.bud) { ART.draw(c, ART.character(S.buddy, e.moving ? 1 + (e.anim % 2) : 0), e.x, e.y, 0.82 * sm, e.face < 0); continue; }
       if (e === S.decoy) { ART.draw(c, ART.proj('decoy'), e.x, e.y, sm, S.p.face < 0); continue; }
       if (e.seg) { ART.draw(c, ART.segment(e.face), e.x, e.y, 1, false, e.flash > 0 || (e.ref && e.ref.flash > 0)); continue; }
       if (e.boss) { drawBoss(c, e); continue; }
-      const f = Math.floor(e.anim) % 2;
+      const f = e.anim % 2;
       const flash = e.flash > 0 || (e.fuse != null && Math.floor(e.fuse * 10) % 2 === 0);
       if (e.elite) {
         const cy = e.y - e.r * 0.9, R = e.r * 1.35 * sm, spin = S.t * 3;
@@ -1358,19 +1371,30 @@
       if (e.slowF > 0 || S.freezeT > 0) { c.fillStyle = S.freezeT > 0 ? 'rgba(125,211,252,0.45)' : 'rgba(125,211,252,0.3)'; c.beginPath(); c.ellipse(e.x, e.y - 2, e.r * sm, e.r * 0.35 * sm, 0, 0, Math.PI * 2); c.fill(); }
     }
     // projectiles
-    for (const pr of S.proj) ART.draw(c, ART.proj(pr.kind === 'dice' ? 'dice' : pr.kind === 'coin' ? 'coin' : 'cards'), pr.x, pr.y, 1.1, false, false, pr.kind === 'cards' ? pr.rot + Math.PI / 2 : pr.rot);
+    const solid = ART.is3D(); // models tumble by themselves; the drawings are turned flat
+    for (const pr of S.proj) {
+      const kind = pr.kind === 'dice' || pr.kind === 'coin' ? pr.kind : 'cards';
+      ART.draw(c, ART.proj(kind, pr.rot), pr.x, pr.y, 1.1, false, false, kind === 'cards' ? pr.rot + Math.PI / 2 : solid ? 0 : pr.rot);
+    }
     for (const b of S.eproj) ART.draw(c, ART.proj('pencil'), b.x, b.y, 1.2, false, false, b.rot);
     // effects
     for (const f of S.fx) {
       const k = Math.max(0, f.t) / f.T;
       if (f.kind === 'knight') {
         const q = Math.min(1, k), x = f.x0 + (f.x - f.x0) * q, y = f.y0 + (f.y - f.y0) * q, h = Math.sin(q * Math.PI) * 90;
-        if (!f.done) ART.draw(c, ART.proj('knight'), x, y - h, 1.15);
-        else { c.globalAlpha = Math.max(0, 1 - (f.t - f.T) * 3); ART.draw(c, ART.proj('knight'), f.x, f.y, 1.15); c.globalAlpha = 1; }
+        if (!f.done) {
+          airborneShadow(c, x, y, h, 13);
+          ART.draw(c, ART.proj('knight'), x, y - h, 1.15);
+        } else {
+          c.globalAlpha = Math.max(0, 1 - (f.t - f.T) * 3);
+          ART.draw(c, ART.proj('knight'), f.x, f.y, 1.15);
+          c.globalAlpha = 1;
+        }
       } else if (f.kind === 'lob') {
         if (f.t < 0 || f.done) continue;
         const q = Math.min(1, k), x = f.x0 + (f.x - f.x0) * q, y = f.y0 + (f.y - f.y0) * q, h = f.dice ? 0 : Math.sin(q * Math.PI) * 60;
-        ART.draw(c, ART.proj(f.dice ? 'dice' : 'popcorn'), x, y - h, f.dice ? 2.2 : 1.3, false, false, q * 8);
+        if (h > 0) airborneShadow(c, x, y, h, 8);
+        ART.draw(c, ART.proj(f.dice ? 'dice' : 'popcorn', q * 8), x, y - h, f.dice ? 2.2 : 1.3, false, false, f.dice && ART.is3D() ? 0 : q * 8);
       } else if (f.kind === 'cone') {
         if (f.t < 0) continue;
         const full = f.half >= Math.PI - 0.01, a0 = full ? 0 : f.a - f.half, a1 = full ? Math.PI * 2 : f.a + f.half;
@@ -1447,23 +1471,31 @@
       c.globalAlpha = 1;
     }
   }
+  function airborneShadow(c, x, y, height, radius) {
+    const r = radius * (1 + height / 180);
+    c.fillStyle = 'rgba(29,25,44,.26)';
+    c.globalAlpha = 1 - height / 150;
+    c.beginPath(); c.ellipse(x + height * 0.13, y, r, r * 0.38, 0, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+  }
   function drawPlayer(c, sm) {
     const p = S.p;
     const blink = (p.inv > 0 && Math.floor(p.inv * 20) % 2 === 0) || S.invulnT > 0 && Math.floor(S.t * 10) % 2 === 0;
-    const frame = p.moving ? 1 + (Math.floor(p.anim) % 2) : 0;
+    const frame = p.moving ? 1 + (p.anim % 2) : 0;
     if (S.invulnT > 0) { c.strokeStyle = '#ffc21a'; c.lineWidth = 3; c.beginPath(); c.arc(p.x, p.y - 30, 34, 0, Math.PI * 2); c.stroke(); }
+    ART.draw(c, ART.proj('playerBase'), p.x, p.y + 3 * sm, sm);
     c.globalAlpha = blink ? 0.45 : 1;
     ART.draw(c, ART.character(S.ch, frame), p.x, p.y, sm, p.face < 0);
     c.globalAlpha = 1;
   }
   function drawBoss(c, b) {
-    const f = Math.floor(S.t * 4) % 2;
+    const f = (S.t * 4) % 2;
     const flash = b.flash > 0;
     if (b.enraged) { c.fillStyle = 'rgba(232,32,42,0.25)'; c.beginPath(); c.ellipse(b.x, b.y - 4, b.r * 1.5, b.r * 0.5, 0, 0, Math.PI * 2); c.fill(); }
     if (b.id === 'mimic') {
-      ART.draw(c, ART.boss('mimic', f), b.x, b.y, 1, false, flash);
       const open = b.lid > 0 ? Math.sin(Math.min(1, b.lid) * Math.PI) * 0.9 : (b.tele ? 0.5 : 0.08);
-      ART.draw(c, ART.boss('mimicLid'), b.x - 53, b.y - 62, 1, false, flash, -open);
+      ART.draw(c, ART.boss('mimic', f, open), b.x, b.y, 1, false, flash);
+      if (!ART.is3D()) ART.draw(c, ART.boss('mimicLid'), b.x - 53, b.y - 62, 1, false, flash, -open);
     } else if (b.id === 'keeper') ART.draw(c, ART.boss('keeper', f), b.x, b.y, 1, b.flip, flash);
     else ART.draw(c, ART.boss('dragon', f), b.x, b.y, 1, b.flip, flash);
   }
@@ -1749,6 +1781,15 @@
 
   /* ---------- loop ---------- */
   let acc = 0, last = 0, hudT = 0;
+  // bake the 3D pictures ahead of time, a few milliseconds per frame
+  let warmJobs = [], warmFor = '';
+  function warm(ms) {
+    if (!ART.is3D() || !S) return;
+    const key = [S.ch.id, S.buddy && S.buddy.id, DPR * SC].join();
+    if (key !== warmFor) { warmFor = key; warmJobs = ART.warmList([S.ch, S.buddy]); }
+    const t0 = performance.now();
+    while (warmJobs.length && performance.now() - t0 < ms) warmJobs.shift()();
+  }
   function frame(ts) {
     requestAnimationFrame(frame);
     if (!S || el.play.hidden) return;
@@ -1758,6 +1799,7 @@
     let n = 0;
     while (acc >= STEP && n < 5) { update(STEP); acc -= STEP; n++; }
     if (n === 5) acc = 0;
+    warm(4);
     hudT += dt;
     if (hudT > 0.1) { hudT = 0; hud(); }
     render();
@@ -1807,4 +1849,8 @@
   }
   renderSelect();
   requestAnimationFrame(frame);
+  import('/assets/js/fx3d/gang.js').then((m) => {
+    ART.use3D(m);
+    if (!el.select.hidden) renderSelect();
+  }).catch(() => { /* the drawn sprites stay */ });
 })();

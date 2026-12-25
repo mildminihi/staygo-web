@@ -363,6 +363,7 @@
     h.appendChild(span("🏡", "mr-spotemo"));
     h.appendChild(span("บ้าน", "mr-spotname"));
     map.appendChild(h);
+    dress3D();
   }
 
   function startPlay() {
@@ -554,8 +555,35 @@
   }
 
   // ---------- walking ----------
+  // 3D stalls and shopper (assets/js/fx3d/sprites.js); emoji until they load
+  var S3 = null;
+  function dress3D() {
+    if (!S3) return;
+    $("map").querySelectorAll(".mr-spot").forEach(function (n) {
+      var e = n.querySelector(".mr-spotemo"), s = SHOPS.filter(function (x) { return x.id === n.dataset.shop; })[0];
+      if (S3.show(e, s ? "shop:" + s.emo : "home:0", 64, { yaw: s && s.x > 60 ? -0.35 : 0.35 })) n.classList.add("is-3d");
+    });
+  }
+  var faceTo = 0;
+  function avatar3D(walking) {
+    if (S3) S3.show($("avatar"), "kid", 72, { yaw: faceTo, loop: walking ? 0.55 : 0 });
+  }
+  import("/assets/js/fx3d/sprites.js")
+    .then(function (m) {
+      if (!m.bake("kid", 72)) return;
+      S3 = m;
+      $("avatar").classList.add("is-3d");
+      dress3D();
+      avatar3D(R && R.walking);
+    })
+    .catch(function (e) { console.warn("3D pictures unavailable", e); });
+
   function placeAvatar(p, instant, sec) {
     var a = $("avatar");
+    if (S3 && !instant) {
+      faceTo = S3.heading(p.x - parseFloat(a.style.left || 0), (p.y - parseFloat(a.style.top || 0)) * ($("map").clientHeight / Math.max(1, $("map").clientWidth)));
+      avatar3D(true);
+    }
     a.style.transition = instant || reduceMotion ? "none" : "left " + sec + "s linear, top " + sec + "s linear";
     a.style.left = p.x + "%";
     a.style.top = p.y + "%";
@@ -581,6 +609,8 @@
     walkTimer = setTimeout(function () {
       clearInterval(stepTimer);
       $("avatar").classList.remove("walking");
+      faceTo = 0;
+      avatar3D(false);
       R.walking = false;
       R.at = to;
       if (!R.over) then();

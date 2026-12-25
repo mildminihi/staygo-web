@@ -1,1 +1,8 @@
 /* STAYGO skin tweaks for this game (loaded after /assets/css/staygo-skin.css) */
+
+.timer-glass { width: 132px; margin: 0 auto 4px; }
+.timer-warning .timer-glass canvas, .timer-finished .timer-glass canvas { animation: glass-shake 0.3s ease-in-out infinite alternate; }
+@keyframes glass-shake { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .timer-glass canvas { animation: none !important; } }
+.timer-glass { margin: -36px 12px -36px 0; }
+@media (max-width: 640px) { .timer-glass { width: 100%; margin: -30px 0 -8px; } }

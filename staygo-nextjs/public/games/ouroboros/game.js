@@ -643,6 +643,20 @@ function buildBoardShell(boardTiles, boardSize){
   return { board, pts, cell };
 }
 
+// 3D snake heads and body beads (assets/js/fx3d/sprites.js); plain coloured discs until they load
+let S3 = null;
+import('/assets/js/fx3d/sprites.js')
+  .then(m => { if(m.url('bead:#e8202a', 60)){ S3 = m; document.querySelectorAll('.token, .token-tail').forEach(t => skin3D(t)); } })
+  .catch(e => console.warn('3D pictures unavailable', e));
+function skin3D(el, dx, dy){
+  if(!S3) return;
+  const color = el.style.getPropertyValue('--token-color').trim(), head = el.classList.contains('token');
+  const src = S3.url((head ? 'snake:' : 'bead:') + color, head ? 104 : 56, { yaw: dx || dy ? S3.heading(dx, dy, 8) : 0 });
+  if(!src) return;
+  el.classList.add('is-3d');
+  el.style.setProperty('--img', `url(${src})`);
+}
+
 function renderBoardGeneric(boardTiles, boardSize, playersArr){
   const wrap = document.createElement('div'); wrap.className='grid-wrap';
   const { board, pts, cell } = buildBoardShell(boardTiles, boardSize);
@@ -664,6 +678,7 @@ function renderBoardGeneric(boardTiles, boardSize, playersArr){
       seg.className='token-tail'; seg.style.setProperty('--token-color', p.color);
       seg.style.left = (pt.col*cell + cell/2 - 8 + j*6)+'px';
       seg.style.top = (pt.row*cell + cell/2 - 8 - j*6)+'px';
+      skin3D(seg);
       board.appendChild(seg);
     });
   });
@@ -680,6 +695,8 @@ function renderBoardGeneric(boardTiles, boardSize, playersArr){
       tok.style.top = (pt.row*cell + cell/2 - 14 - j*8)+'px';
       tok.textContent = (p.name||'?').slice(0,1).toUpperCase();
       tok.title = p.name;
+      const from = Array.isArray(p.trail) && p.trail.length > 1 ? pts[p.trail[p.trail.length - 2]] : null;
+      skin3D(tok, from ? pt.col - from.col : 0, from ? pt.row - from.row : 0);
       board.appendChild(tok);
     });
   });
@@ -716,6 +733,7 @@ function animateTokenWalk({ boardTiles, boardSize, paths, players, headerHTML, k
     tok.style.setProperty('--token-color', p.color);
     tok.textContent = (p.name||'?').slice(0,1).toUpperCase();
     tok.title = p.name;
+    skin3D(tok);
     board.appendChild(tok);
     tokenEls[p.id] = tok;
   });
@@ -733,6 +751,7 @@ function animateTokenWalk({ boardTiles, boardSize, paths, players, headerHTML, k
     seg.style.setProperty('--token-color', p.color);
     seg.style.left = (pt.col*cell + cell/2 - 8) + 'px';
     seg.style.top = (pt.row*cell + cell/2 - 8) + 'px';
+    skin3D(seg);
     board.appendChild(seg);
     bodyEls[p.id].push(seg);
   }
@@ -749,7 +768,11 @@ function animateTokenWalk({ boardTiles, boardSize, paths, players, headerHTML, k
       const idx = Number(idxStr);
       const pt = pts[idx];
       byTile[idx].forEach((pid,j)=>{
-        const tok = tokenEls[pid];
+        const tok = tokenEls[pid], path = paths[pid] || [0], prev = pts[path[step - 1]];
+        if(step >= 1 && step < path.length && prev){
+          skin3D(tok, pt.col - prev.col, pt.row - prev.row);
+          if(S3 && !matchMedia('(prefers-reduced-motion: reduce)').matches) tok.animate([{ scale: 1, translate: '0 0' }, { scale: 1.18, translate: '0 -9px' }, { scale: 1, translate: '0 0' }], { duration: 240, easing: 'ease-out' });
+        }
         tok.style.left = (pt.col*cell + cell/2 - 14 + j*8) + 'px';
         tok.style.top = (pt.row*cell + cell/2 - 14 - j*8) + 'px';
       });

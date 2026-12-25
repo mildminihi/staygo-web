@@ -158,28 +158,30 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.06s, box-shadow 0.06s;
 }
-.bz-buzz:active:not(:disabled) {
-  transform: translateY(10px);
-  box-shadow: 0 2px 0 #8f1218, 0 4px 0 var(--sg-ink);
+/* domed arcade button: a steel collar, a coloured side that disappears as it is pressed, a glossy top */
+.bz-buzz {
+  --top: #ff4a50; --mid: #e8202a; --low: #b3121b; --side: #8f1218; --lift: 16px;
+  position: relative;
+  border: 5px solid var(--sg-ink);
+  background: radial-gradient(circle at 50% 38%, var(--top) 0, var(--mid) 46%, var(--low) 72%, var(--mid) 100%);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+  transform: translateY(calc(0px - var(--lift)));
+  margin: 34px auto 34px;
+  box-shadow: 0 var(--lift) 0 var(--side), 0 calc(var(--lift) + 1px) 0 5px var(--sg-ink),
+    0 calc(var(--lift) + 4px) 0 13px #e9e4da, 0 calc(var(--lift) + 9px) 0 13px #a9a39a, 0 calc(var(--lift) + 10px) 0 17px var(--sg-ink), 0 calc(var(--lift) + 24px) 26px 14px rgba(35, 31, 32, 0.3);
+  transition: transform 0.07s, box-shadow 0.07s, background-color 0.2s;
 }
-.bz-buzz:disabled {
-  cursor: default;
+.bz-buzz::before {
+  content: ""; position: absolute; left: 17%; right: 17%; top: 4%; height: 34%; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.04));
 }
-.bz-buzz.locked {
-  background: #c9c3b8;
-  box-shadow: 0 12px 0 #8b8481, 0 14px 0 var(--sg-ink);
-}
-.bz-buzz.won {
-  background: var(--sk-green);
-  box-shadow: 0 4px 0 #0f7a4f, 0 6px 0 var(--sg-ink);
-  transform: translateY(8px);
-}
-.bz-buzz.late {
-  background: var(--sg-yellow);
-  color: var(--sg-ink);
-  box-shadow: 0 4px 0 #b88a00, 0 6px 0 var(--sg-ink);
-  transform: translateY(8px);
-}
+.bz-buzz:active:not(:disabled) { --lift: 3px; }
+.bz-buzz:disabled { cursor: default; }
+.bz-buzz.locked { --top: #dedad2; --mid: #c9c3b8; --low: #a8a298; --side: #8b8481; }
+.bz-buzz.won { --top: #4fdc9d; --mid: #22b573; --low: #148a55; --side: #0f7a4f; --lift: 5px; animation: bz-won 0.55s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.bz-buzz.late { --top: #ffdc72; --mid: #ffc21a; --low: #d99a00; --side: #b88a00; --lift: 5px; color: var(--sg-ink); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.4); }
+@keyframes bz-won { 0% { scale: 0.92; } 45% { scale: 1.07; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .bz-buzz.won { animation: none; } }
 .bz-status {
   text-align: center;
   font-size: 18px;

@@ -52,3 +52,26 @@
   .card { border-radius: 10px; border-width: 2.5px; }
   .result-buttons { flex-direction: column; }
 }
+
+/* real two-sided cards: ::before is the back, .emoji the front, and the card itself turns over */
+.game-board .card {
+  position: relative; background: none; border: 0; box-shadow: none; transform-style: preserve-3d;
+  transform: perspective(700px) rotateY(0deg);
+  transition: transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1), filter 0.2s;
+  animation: em-deal 0.45s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+.game-board .card::before, .game-board .card .emoji, .game-board .card.flipped::before, .game-board .card.matched::before {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border: 3px solid var(--sg-ink); border-radius: 14px; box-shadow: 0 3px 0 var(--sg-ink), 0 7px 8px rgba(35, 31, 32, 0.16);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.game-board .card::before { background: repeating-linear-gradient(45deg, #1a9bf0 0 10px, #3fadf5 10px 20px); transform: translateZ(1px); }
+.game-board .card .emoji { background: linear-gradient(160deg, #fff, #f6efe0); transform: rotateY(180deg) translateZ(1px); }
+.game-board .card:hover:not(.flipped):not(.matched) { transform: perspective(700px) rotateX(12deg) rotateY(-10deg) translateY(-4px); }
+.game-board .card.flipped, .game-board .card.matched { background: none; border: 0; transform: perspective(700px) rotateY(180deg); }
+.game-board .card.matched { animation: em-match 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.15s; }
+.game-board .card.matched .emoji { background: linear-gradient(160deg, #7be3b1, var(--sk-green)); }
+@keyframes em-deal { from { transform: perspective(700px) translateY(-50px) rotateX(70deg) rotateZ(-8deg); opacity: 0; } }
+@keyframes em-match { 40% { transform: perspective(700px) translateY(-14px) scale(1.1) rotateY(180deg) rotateZ(6deg); } 70% { transform: perspective(700px) scale(1.04) rotateY(180deg) rotateZ(-4deg); } }
+@media (max-width: 480px) { .game-board .card::before, .game-board .card .emoji { border-radius: 10px; border-width: 2.5px; } }
+@media (prefers-reduced-motion: reduce) { .game-board .card, .game-board .card.matched { animation: none; transition: none; } }

@@ -103,22 +103,32 @@
     rider = document.createElement('div');
     rider.className = 'rr-rider';
     rider.setAttribute('aria-hidden', 'true');
-    rider.textContent = '🛵';
+    faceRider(1, 0);
     el.board.appendChild(rider);
+  }
+
+  // 3D pictures of the town (assets/js/fx3d/sprites.js); emoji until they load
+  let S3 = null;
+  const pic = (name, emoji, opts) => {
+    const src = S3 && S3.url(name, 150, opts);
+    return src ? `<img class="rr-pic" src="${src}" alt="">` : emoji;
+  };
+  function faceRider(dx, dy) {
+    rider.innerHTML = pic('rider', '🛵', S3 ? { yaw: S3.heading(dx, dy) } : {});
   }
 
   function cellHTML(c, i) {
     let h = '';
-    if (c.t === 'block') h = '<span class="rr-ob">🚧</span>';
-    else if (c.t === 'spot') h = `<span class="rr-pad"></span><span class="rr-spot">${c.emo}</span>`;
+    if (c.t === 'block') h = '<span class="rr-ob">' + pic('barrier', '🚧', { yaw: 0.3 }) + '</span>';
+    else if (c.t === 'spot') h = `<span class="rr-pad"></span><span class="rr-spot">${c.kind === 'home' ? pic(`home:${HOMES.indexOf(c.emo)}`, c.emo, { yaw: 0.35 }) : c.kind === 'shop' ? pic(`shop:${c.emo}`, c.emo, { yaw: 0.2 }) : ''}</span>`;
     else {
       let arms = '';
       for (const d of DIRS) if (c.base & d.b) arms += `<i class="${d.c}"></i>`;
       h = `<span class="rr-rd" style="transform:rotate(${c.r * 90}deg)">${arms}<i class="hub"></i></span>`;
-      if (c.lock) h += '<span class="rr-lock">🔩</span>';
-      if (c.traffic) h += '<span class="rr-car">🚗</span>';
+      if (c.lock) h += `<span class="rr-lock">${pic('bolt', '🔩')}</span>`;
+      if (c.traffic) h += `<span class="rr-car">${pic(`car:${['#e8202a', '#7b4fd6', '#ffc21a', '#22b573'][i % 4]}`, '🚗', { yaw: 0.6 + (i % 5) })}</span>`;
     }
-    if (G.dog && G.dog.i === i) h += '<span class="rr-dog">🐕</span>';
+    if (G.dog && G.dog.i === i) h += `<span class="rr-dog">${pic('dog', '🐕', { yaw: 0.7 })}</span>`;
     return h;
   }
 
@@ -150,6 +160,11 @@
   function placeRider(i, instant) {
     const [x, y] = xy(i);
     if (instant) rider.classList.add('snap');
+    else {
+      const [px, py] = rider.at || [x, y];
+      if (px !== x || py !== y) faceRider(x - px, y - py);
+    }
+    rider.at = [x, y];
     rider.style.left = (x * 100) / COLS + '%';
     rider.style.top = (y * 100) / ROWS + '%';
     if (instant) { void rider.offsetWidth; rider.classList.remove('snap'); }
@@ -748,4 +763,14 @@
     if (e.key === 'Escape' && G && G.running) setPaused(!G.paused);
   });
   renderBest();
+  import('/assets/js/fx3d/sprites.js')
+    .then((m) => {
+      if (!m.url('rider', 150)) return;
+      S3 = m;
+      if (!G || !rider) return;
+      cellEls.forEach((b) => delete b.dataset.key);
+      renderAll();
+      faceRider(1, 0);
+    })
+    .catch((e) => console.warn('3D pictures unavailable', e));
 })();

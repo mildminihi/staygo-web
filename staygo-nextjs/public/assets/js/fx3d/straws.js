@@ -6,7 +6,7 @@
 //
 // Nothing here may hint at a stick's length before the pull: the fist is solid, and the wood grain is
 // laid out from the tip down, so every stick looks the same above the fingers.
-import { THREE, Stage, plastic, drawTexture } from "./core.js";
+import { THREE, Stage, plastic, drawTexture, roundedBox } from "./core.js";
 export { can3D } from "./core.js";
 
 const { Vector3: V3, Vector2: V2 } = THREE;
@@ -48,22 +48,6 @@ const finger = (r, cap, joints = []) => (t) => {
   const round = e < 1 ? Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))) : 1;
   return r * round * (1 + joints.reduce((s, j) => s + 0.07 * Math.exp(-(((t - j) / 0.06) ** 2)), 0));
 };
-
-function roundedBox(w, h, d, r) {
-  const g = new THREE.BoxGeometry(w, h, d, 24, 24, 14);
-  const p = g.attributes.position, n = g.attributes.normal;
-  const lim = [w / 2 - r, h / 2 - r, d / 2 - r];
-  const v = new V3(), c = new V3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    c.set(...v.toArray().map((x, k) => Math.max(-lim[k], Math.min(lim[k], x))));
-    v.sub(c).normalize();
-    n.setXYZ(i, v.x, v.y, v.z);
-    c.addScaledVector(v, r);
-    p.setXYZ(i, c.x, c.y, c.z);
-  }
-  return g;
-}
 
 // ---------------------------------------------------------------- hand (k units, y up, origin = where the sticks fan from)
 function buildHand() {

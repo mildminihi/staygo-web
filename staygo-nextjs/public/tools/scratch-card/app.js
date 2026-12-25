@@ -9,6 +9,7 @@ import {
   $, esc, toast, copyText,
 } from "/assets/js/live-room.js";
 
+if (window.SFX) window.SFX.confetti = false; // this page throws its own
 const KIND = "scratch";
 const SETUP_KEY = "staygo-scratch-setup";
 const LOCAL_KEY = "staygo-scratch-local";

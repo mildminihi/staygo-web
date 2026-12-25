@@ -523,6 +523,7 @@
             cards.forEach((emoji, index) => {
                 const card = document.createElement('div');
                 card.className = 'card';
+                card.style.animationDelay = index * 22 + 'ms';
                 card.dataset.index = index;
                 card.innerHTML = `<span class="emoji">${emoji}</span>`;
                 card.addEventListener('click', flipCard);
@@ -585,6 +586,7 @@
             const emoji2 = cards[card2.dataset.index];
 
             if (emoji1 === emoji2) {
+                card1.style.animationDelay = card2.style.animationDelay = '';
                 card1.classList.add('matched');
                 card2.classList.add('matched');
                 matchedPairs++;

@@ -480,7 +480,7 @@
                 <div class="input-field">
                     <label for="imageUpload" data-i18n="labelUpload">📁 อัปโหลดรูป:</label>
                     <input type="file" id="imageUpload" accept="image/jpeg,image/jpg,image/png,image/webp" multiple>
-                    <div id="imageCount" style="font-size: 0.85em; color: #92400E; margin-top: 5px;"></div>
+                    <div id="imageCount" role="status" style="font-size: 0.85em; color: #92400E; margin-top: 5px;"></div>
                 </div>
                 <div class="input-field">
                     <label for="rows" data-i18n="labelRows">📊 แถว (1-30):</label>
@@ -491,45 +491,69 @@
                     <input type="number" id="columns" min="1" max="30" value="8">
                 </div>
             </div>
-            <div>
-                <button class="button primary-button" onclick="createBoard()" data-i18n="btnCreate">🎮 สร้างกระดาน</button>
-                <button class="button secondary-button" onclick="resetBoard()" id="resetBtn" disabled data-i18n="btnReset">🔄 Reset Board</button>
-                <button class="button primary-button" onclick="revealAll()" id="revealAllBtn" disabled data-i18n="btnRevealAll">👁️ Reveal All</button>
-                <button class="button primary-button" onclick="nextImage()" id="nextBtn" disabled data-i18n="btnNext">➡️ Next Image</button>
-                <button class="button secondary-button" onclick="toggleFullscreen()" id="fullscreenBtn" disabled data-i18n="btnFullscreen">⛶ Fullscreen</button>
-            </div>
+            <details class="rb-deck" id="deck" hidden>
+                <summary data-i18n="deck">จัดชุดรูป</summary>
+                <p data-i18n="deckHint"></p>
+                <div class="rb-actions">
+                    <button id="appendBtn" class="button back-button" data-i18n="append">เพิ่มรูป</button>
+                    <button id="shuffleBtn" class="button secondary-button button-secondary" data-i18n="shuffle">สลับรูป</button>
+                </div>
+                <ol id="imageList" data-i18n-skip></ol>
+            </details>
+            <button class="button primary-button button-primary" id="createBtn" data-i18n="btnCreate">🎮 สร้างกระดาน</button>
         </div>
 
-        <div class="stats-panel" id="statsPanel" style="display: none;">
-            <div class="stat-item">
-                <div class="stat-label" data-i18n="statCurrent">Current Image</div>
-                <div class="stat-value" id="currentImageNum">1 / 1</div>
+        <section id="playArea">
+            <div class="rb-actions" id="boardActions" hidden>
+                <button class="button secondary-button button-secondary" id="undoBtn" disabled data-i18n="undo">↶ ย้อนกลับ</button>
+                <button class="button back-button" id="resetBtn" disabled data-i18n="btnReset">🔄 รีเซ็ต</button>
+                <button class="button primary-button button-primary" id="revealAllBtn" disabled data-i18n="btnRevealAll">👁️ เปิดทั้งหมด</button>
+                <button class="button back-button" id="prevBtn" disabled data-i18n="prev">← รูปก่อนหน้า</button>
+                <button class="button primary-button button-primary" id="nextBtn" disabled data-i18n="btnNext">➡️ รูปถัดไป</button>
+                <button class="button secondary-button button-secondary" id="fullscreenBtn" disabled data-i18n="btnFullscreen">⛶ เต็มจอ</button>
             </div>
-            <div class="stat-item">
-                <div class="stat-label" data-i18n="statTotal">Total Tiles</div>
-                <div class="stat-value" id="totalTiles">0</div>
+            <details id="scores" hidden>
+                <summary data-i18n="scores">🏆 คะแนนทีม</summary>
+                <div id="teams" data-i18n-skip></div>
+                <div class="rb-actions">
+                    <button class="button back-button" id="addTeam" data-i18n="addTeam">เพิ่มทีม</button>
+                    <button class="button back-button" id="removeTeam" data-i18n="removeTeam">ลบทีมท้ายสุด</button>
+                    <button class="button secondary-button button-secondary" id="zeroScores" data-i18n="zero">ล้างคะแนน</button>
+                </div>
+            </details>
+            <div class="stats-panel" id="statsPanel" hidden>
+                <div class="stat-item">
+                    <div class="stat-label" data-i18n="statCurrent">Current Image</div>
+                    <div class="stat-value" id="currentImageNum">1 / 1</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" data-i18n="statTotal">Total Tiles</div>
+                    <div class="stat-value" id="totalTiles">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" data-i18n="statRevealed">Revealed</div>
+                    <div class="stat-value" id="revealedCount">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" data-i18n="statRemaining">Remaining</div>
+                    <div class="stat-value" id="remainingCount">0</div>
+                </div>
             </div>
-            <div class="stat-item">
-                <div class="stat-label" data-i18n="statRevealed">Revealed</div>
-                <div class="stat-value" id="revealedCount">0</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-label" data-i18n="statRemaining">Remaining</div>
-                <div class="stat-value" id="remainingCount">0</div>
-            </div>
-        </div>
 
-        <div class="board-container" id="boardContainer">
-            <img id="imagePreview" alt="Feature Image">
-            <div class="tiles-overlay" id="tilesOverlay"></div>
-        </div>
+            <div class="board-container" id="boardContainer">
+                <img id="imagePreview" alt="Feature Image">
+                <div class="tiles-overlay" id="tilesOverlay"></div>
+            </div>
+
+            <div id="roundStatus" role="status"></div>
+        </section>
 
         <div class="placeholder" id="placeholder" data-i18n="placeholder">
             📸 อัปโหลดรูปอย่างน้อย 1 รูป แล้วกด Create Board เพื่อเริ่มเล่น
         </div>
 
         <div style="margin-top: 30px;">
-            <button class="button back-button" onclick="window.location.href='../../'" data-i18n="btnReload">← กลับหน้าหลัก</button>
+            <button class="button back-button" onclick="window.location.href='../../'" data-i18n="btnHome">← กลับหน้าหลัก</button>
         </div>
 
         <div class="game-rules" id="rules" data-i18n-html="rules"></div>

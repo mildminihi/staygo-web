@@ -75,7 +75,8 @@
       #imagePreview { width: 100%; height: 100%; object-fit: contain; display: block; }
       .tiles-overlay { position: absolute; inset: 0; display: grid; }
       .tile {
-        background: linear-gradient(135deg, var(--brand) 0%, var(--brand2) 100%);
+        min-width: 0; min-height: 0; padding: 0; overflow: hidden; border-radius: 0;
+        background: linear-gradient(135deg, var(--brand, #3b8df0) 0%, var(--brand2, #1f63c8) 100%);
         border: 1px solid rgba(255,255,255,0.25);
         color: #fff;
         display: flex;
@@ -83,6 +84,7 @@
         justify-content: center;
         font-weight: 700;
         user-select: none;
+        box-shadow: inset .09em .12em 0 rgba(255,255,255,.38), inset -.09em -.17em 0 rgba(8,24,70,.32);
       }
       .tile:hover { filter: brightness(1.15); }
       .tile.revealed { opacity: 0; pointer-events: none; }
@@ -124,10 +126,13 @@
         </div>
 
         <div class="buttons">
-          <button onclick="createBoard()" data-i18n="btnCreate">🎮 สร้างกระดาน</button>
-          <button class="secondary" onclick="resetBoard()" id="resetBtn" disabled data-i18n="btnReset">🔄 รีเซ็ต</button>
-          <button onclick="nextImage()" id="nextBtn" disabled data-i18n="btnNext">➡️ รูปถัดไป</button>
-          <button class="secondary" onclick="toggleFullscreen()" id="fullscreenBtn" disabled data-i18n="btnFullscreen">⛶ เต็มจอ</button>
+          <button id="createBtn" data-i18n="btnCreate">🎮 สร้างกระดาน</button>
+          <button class="secondary" id="resetBtn" disabled data-i18n="btnReset">🔄 รีเซ็ต</button>
+          <button class="secondary" id="undoBtn" disabled data-i18n="undo">↶ ย้อนกลับ</button>
+          <button id="revealAllBtn" disabled data-i18n="btnRevealAll">เปิดทั้งหมด</button>
+          <button class="secondary" id="prevBtn" disabled data-i18n="prev">← รูปก่อนหน้า</button>
+          <button id="nextBtn" disabled data-i18n="btnNext">➡️ รูปถัดไป</button>
+          <button class="secondary" id="fullscreenBtn" disabled data-i18n="btnFullscreen">⛶ เต็มจอ</button>
           <button class="secondary" onclick="location.reload()" data-i18n="btnReload">⟳ โหลดใหม่</button>
         </div>
 

@@ -188,8 +188,17 @@
 
   // ---------------------------------------------------------------- public api
   var last = {};
+  // winning sounds come with 3D confetti, also when muted
+  var lastParty = 0;
+  function party(name) {
+    var t = Date.now();
+    if (!SFX.confetti || t - lastParty < 1500) return;
+    lastParty = t;
+    import("/assets/js/fx3d/confetti.js").then(function (m) { m.confetti(name === "fanfare" ? 1 : 0.7); }).catch(function () {});
+  }
   var SFX = {
     autoClick: true,
+    confetti: true, // pages with their own confetti set this to false
     get muted() { return muted; },
     setMuted: function (m) {
       muted = !!m;
@@ -200,7 +209,9 @@
     // play(name, arg) — repeated calls of the same sound within `gap` ms are dropped
     play: function (name, arg, gap) {
       var fn = S[name];
-      if (!fn || muted) return;
+      if (!fn) return;
+      if (name === "fanfare" || name === "win") party(name);
+      if (muted) return;
       var now = Date.now();
       if (gap && last[name] && now - last[name] < gap) return;
       last[name] = now;

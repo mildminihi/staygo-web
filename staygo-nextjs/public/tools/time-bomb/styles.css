@@ -260,3 +260,10 @@ details textarea {
     animation: none;
   }
 }
+
+/* 3D bomb and blast */
+.tb-bomb.is-3d { position: absolute; inset: -4% -16%; width: auto; height: auto; display: grid; place-items: center; filter: drop-shadow(6px 16px 6px rgba(0, 0, 0, 0.35)); }
+.tb-bomb.is-3d canvas { width: 100% !important; height: auto !important; }
+.tb-boom.is-3d { width: 230%; height: auto; aspect-ratio: 1; margin: 0; left: -65%; top: -38%; background: none; border-radius: 0; animation: tb-boom3 0.95s ease-in forwards; }
+.tb-boom.is-3d canvas { width: 100% !important; height: 100% !important; }
+@keyframes tb-boom3 { 0%, 60% { opacity: 1; } to { opacity: 0; } }

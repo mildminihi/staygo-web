@@ -105,3 +105,16 @@
 @media (prefers-reduced-motion: reduce) {
   .fp-dot, .fp-dot.win, .fp-ring { animation: none; }
 }
+
+/* glossy balls instead of flat discs */
+.fp-dot {
+  background: radial-gradient(circle at 34% 26%, #fff 0 6%, transparent 24%),
+    radial-gradient(circle at 40% 34%, color-mix(in srgb, var(--c) 72%, #fff) 0, var(--c) 48%, color-mix(in srgb, var(--c) 68%, #000) 100%);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 40%, transparent), 0 16px 18px 4px rgba(0, 0, 0, 0.35);
+}
+.fp-dot.win { animation: fp-win3 0.55s cubic-bezier(0.35, 0, 0.6, 1) infinite alternate; }
+@keyframes fp-win3 {
+  from { transform: scale(1.6, 1.54) translateY(3px); }
+  to { transform: scale(1.62) translateY(-12px); box-shadow: 0 0 0 22px color-mix(in srgb, var(--c) 35%, transparent), 0 34px 22px 0 rgba(0, 0, 0, 0.3); }
+}
+@media (prefers-reduced-motion: reduce) { .fp-dot.win { animation: none; } }

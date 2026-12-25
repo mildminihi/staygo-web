@@ -425,13 +425,6 @@ body.lj-big .lj-pname {
   opacity: 0.8;
   box-shadow: none;
 }
-.lj-flip .sg-card.used.pop {
-  animation: lj-used-in 0.5s ease-out;
-}
-@keyframes lj-used-in {
-  0% { transform: scale(1.4) rotate(0); opacity: 1; }
-  100% { transform: rotate(-6deg); opacity: 0.8; }
-}
 .lj-flip .sg-card.bonus {
   box-shadow: 0 0 0 4px #22b573, 0 3px 0 var(--sg-ink);
 }
@@ -513,3 +506,25 @@ body.lj-big .lj-flip .sg-card.used { --card-w: clamp(70px, 7vw, 110px); }
 @media (prefers-reduced-motion: reduce) {
   .lj-ghost, .pop-in, .lj-flip .sg-card.used.pop { animation: none; }
 }
+
+/* the card just drawn flies in from the deck and turns over; ::before is its back */
+.lj-flip .sg-card.pop { position: relative; transform-style: preserve-3d; animation: lj-turn 0.62s cubic-bezier(0.3, 0.6, 0.3, 1); z-index: 3; }
+.lj-flip .sg-card.pop::before {
+  content: ""; position: absolute; inset: -3px; border: 3px solid var(--sg-ink); border-radius: inherit;
+  background: repeating-linear-gradient(45deg, var(--sg-blue) 0 8px, #46b1f6 8px 16px);
+  transform: rotateY(180deg) translateZ(2px); -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.lj-flip .sg-card.used.pop { animation-name: lj-turn-used; }
+@keyframes lj-turn {
+  0% { transform: perspective(800px) translate(-40px, -120px) rotateZ(-24deg) rotateY(180deg) scale(0.9); }
+  55% { transform: perspective(800px) translateY(-26px) translateZ(80px) rotateY(80deg) rotateZ(6deg); }
+  85% { transform: perspective(800px) translateZ(10px) rotateY(-10deg); }
+  100% { transform: perspective(800px); }
+}
+@keyframes lj-turn-used {
+  0% { transform: perspective(800px) translate(-40px, -120px) rotateZ(-24deg) rotateY(180deg) scale(1.3); opacity: 1; }
+  55% { transform: perspective(800px) translateY(-26px) rotateY(80deg) scale(1.3); opacity: 1; }
+  80% { transform: perspective(800px) scale(1.3); opacity: 1; }
+  100% { transform: rotate(-6deg); opacity: 0.8; }
+}
+@media (prefers-reduced-motion: reduce) { .lj-flip .sg-card.pop, .lj-flip .sg-card.used.pop { animation: none; } .lj-flip .sg-card.pop::before { display: none; } }

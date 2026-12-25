@@ -33,6 +33,8 @@
     'sitting-ducks': { name: 'Sitting Ducks', video: 'gw5bMi9oMCI' },
     'black-stories': { name: 'Black Stories', video: 'uyGbehtraZU' },
     jinxo: { name: 'JinxO', video: 'a_2HmwxGpqI' },
+    hanamikoji: { name: 'Hanamikoji', video: '45yQLsPGXfk' },
+    'kakerlaken-poker': { name: 'Kakerlaken Poker', video: 'cBHMZzzrpss' },
   };
 
   // เกมบนเว็บ -> คลิปบอร์ดเกมแนวใกล้เคียง

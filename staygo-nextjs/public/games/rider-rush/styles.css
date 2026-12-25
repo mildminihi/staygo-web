@@ -51,10 +51,25 @@
   cursor: pointer; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .rr-cell.alt { background: #a9d98d; }
+.rr-cell::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 18% 20%, rgba(70, 130, 50, 0.28) 0 3%, transparent 4%), radial-gradient(circle at 84% 80%, rgba(255, 255, 255, 0.5) 0 3%, transparent 4%),
+    radial-gradient(circle at 80% 14%, rgba(70, 130, 50, 0.22) 0 2.5%, transparent 3.5%);
+}
 .rr-cell:focus-visible { outline: 3px solid var(--sg-blue); outline-offset: -3px; z-index: 1; }
 
 .rr-rd { position: absolute; inset: 0; transition: transform 0.14s ease-out; }
 .rr-rd i { position: absolute; background: #6b7080; transition: background 0.15s; }
+/* kerbs and lane marks */
+.rr-rd .n, .rr-rd .s { box-shadow: -2px 0 0 #fff6df, 2px 0 0 #fff6df, -3.5px 0 0 rgba(35, 31, 32, 0.35), 3.5px 0 0 rgba(35, 31, 32, 0.35); }
+.rr-rd .e, .rr-rd .w { box-shadow: 0 -2px 0 #fff6df, 0 2px 0 #fff6df, 0 -3.5px 0 rgba(35, 31, 32, 0.35), 0 3.5px 0 rgba(35, 31, 32, 0.35); }
+.rr-rd .n::after, .rr-rd .s::after, .rr-rd .e::after, .rr-rd .w::after { content: ""; position: absolute; background: #ffd95c; border-radius: 2px; }
+.rr-rd .n::after, .rr-rd .s::after { left: 46%; right: 46%; top: 14%; bottom: 40%; }
+.rr-rd .s::after { top: 40%; bottom: 14%; }
+.rr-rd .e::after, .rr-rd .w::after { top: 46%; bottom: 46%; left: 40%; right: 14%; }
+.rr-rd .w::after { left: 14%; right: 40%; }
+.rr-rd .hub { z-index: 1; border-radius: 22%; box-shadow: 0 0 0 1px currentColor; color: transparent; }
+.rr-pic { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 .rr-rd .hub { left: 31%; right: 31%; top: 31%; bottom: 31%; }
 .rr-rd .n { left: 31%; right: 31%; top: 0; bottom: 50%; }
 .rr-rd .s { left: 31%; right: 31%; top: 50%; bottom: 0; }
@@ -210,3 +225,14 @@
 }
 @keyframes rrFresh { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rr-cell.fresh::after { animation-duration: 0.01s; } }
+
+/* 3D pictures sit larger than the emoji did */
+.rr-rider:has(.rr-pic) { filter: drop-shadow(1px 3px 1px rgba(35, 31, 32, 0.35)); }
+.rr-rider .rr-pic { width: 128%; height: 128%; margin: -22% -14% -6%; max-width: none; }
+.rr-spot .rr-pic { width: 100%; height: 100%; }
+.rr-ob:has(.rr-pic) { inset: 4%; }
+.rr-car .rr-pic { width: clamp(34px, 11vw, 54px); height: clamp(34px, 11vw, 54px); filter: drop-shadow(1px 2px 1px rgba(35, 31, 32, 0.4)); }
+.rr-dog .rr-pic { width: 100%; height: 100%; }
+.rr-cell.goal .rr-spot .rr-pic { animation: rrHop 0.5s ease-in-out infinite alternate; }
+@keyframes rrHop { from { transform: translateY(2%) scale(1, 0.97); } to { transform: translateY(-7%) scale(0.98, 1.02); } }
+@media (prefers-reduced-motion: reduce) { .rr-cell.goal .rr-spot .rr-pic { animation: none; } }

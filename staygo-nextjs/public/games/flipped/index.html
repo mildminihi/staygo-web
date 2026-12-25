@@ -1157,7 +1157,7 @@ function draw(){
     if(s[4]) inkBar(s[0],s[1],s[2],s[3],RED,4);
     else line(s[0],s[1],s[2],s[3],INK,4);
   }
-  for(const p of posts){ disc(p.x,p.y+2.5,6.5,INK); disc(p.x,p.y,6.5,'#fff',INK,2.5); }
+  for(const p of posts){ if(S3){ shade(p.x,p.y,6); pic3('bumper:#ffffff',p.x,p.y,8); continue; } disc(p.x,p.y+2.5,6.5,INK); disc(p.x,p.y,6.5,'#fff',INK,2.5); }
   for(const s of spinners){
     const c=Math.cos(s.ang)*s.len, sn=Math.sin(s.ang)*s.len;
     inkBar(s.x-c,s.y-sn,s.x+c,s.y+sn,YELLOW,6);
@@ -1240,16 +1240,26 @@ function draw(){
     ctx.globalAlpha=1;
   }
 }
+// 3D bumpers, posts and steel ball (assets/js/fx3d/sprites.js); drawn flat until they load
+let S3=null;
+import('/assets/js/fx3d/sprites.js').then(m=>{ if(m.bake('steelball',48)) S3=m; }).catch(e=>console.warn('3D pictures unavailable',e));
+function pic3(name,x,y,r,grow){
+  const px=r*2.42, p=S3&&S3.bake(name,Math.ceil(px*scale*dpr),{view:'high'});
+  if(!p) return false;
+  const d=px*(grow||1); ctx.drawImage(p,x-d/2,y-d/2,d,d); return true;
+}
+function shade(x,y,r){ ctx.fillStyle='rgba(35,31,32,.2)'; ctx.beginPath(); ctx.ellipse(x+4,y+7,r*1.02,r*.95,0,0,6.283); ctx.fill(); }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function drawBumper(b,t){
   const c=bCol(b), rr=b.r*(b.pulse>0?1.12:1);
   if(b.type==='s'){
     for(let i=0;i<10;i++){ const a=i/10*6.283+t*.6; ctx.beginPath(); ctx.moveTo(b.x+Math.cos(a-.2)*rr,b.y+Math.sin(a-.2)*rr); ctx.lineTo(b.x+Math.cos(a)*(rr+8),b.y+Math.sin(a)*(rr+8)); ctx.lineTo(b.x+Math.cos(a+.2)*rr,b.y+Math.sin(a+.2)*rr); ctx.closePath(); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.stroke(); }
   }
-  disc(b.x,b.y+3,rr,INK);
-  disc(b.x,b.y,rr,b.flash>0?'#fff':c,INK,3);
+  if(S3) shade(b.x,b.y,rr);
+  const p3=pic3('bumper:'+(b.flash>0?'#ffffff':c),b.x,b.y,b.r,rr/b.r);
+  if(!p3){ disc(b.x,b.y+3,rr,INK); disc(b.x,b.y,rr,b.flash>0?'#fff':c,INK,3); }
   // shine
-  if(b.flash<=0){ ctx.fillStyle='rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(b.x-rr*.35,b.y-rr*.4,rr*.32,rr*.2,-.6,0,6.283); ctx.fill(); }
+  if(b.flash<=0&&!p3){ ctx.fillStyle='rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(b.x-rr*.35,b.y-rr*.4,rr*.32,rr*.2,-.6,0,6.283); ctx.fill(); }
   if(b.type==='a') disc(b.x,b.y,rr-5,null,INK,2);
   if(b.type==='b'){ line(b.x+rr*.4,b.y-rr*.8,b.x+rr*.75,b.y-rr*1.25,INK,3); disc(b.x+rr*.8,b.y-rr*1.3,3+Math.random()*2,Math.random()<.5?YELLOW:RED); ctx.textAlign='center'; label('💣',b.x,b.y+5,`14px ${FTH}`,INK); }
   if(b.type==='g'){ ctx.textAlign='center'; label('🪙',b.x,b.y+5,`15px ${FTH}`,INK); }
@@ -1270,7 +1280,12 @@ function drawFlipper(f){
   }
   const t=tipOf(f), ratio=f.hp/f.maxHp;
   if(shielded()) line(f.p.x,f.p.y,t.x,t.y,`rgba(26,155,240,${.28+.1*Math.sin(performance.now()/150)})`,30);
-  inkBar(f.p.x,f.p.y,t.x,t.y,f.flash>0?'#fff':flipCol(ratio),has('giant')?15:12);
+  const fw=has('giant')?15:12;
+  line(f.p.x+4,f.p.y+8,t.x+4,t.y+8,'rgba(35,31,32,.2)',fw+4);
+  inkBar(f.p.x,f.p.y,t.x,t.y,f.flash>0?'#fff':flipCol(ratio),fw);
+  // rounded top catching the light
+  line(f.p.x,f.p.y+fw*.24,t.x,t.y+fw*.24,'rgba(35,31,32,.16)',fw*.5);
+  line(f.p.x,f.p.y-fw*.2,t.x,t.y-fw*.2,'rgba(255,255,255,.55)',fw*.24);
   if(f.rage && Math.sin(performance.now()/90)>0) line(f.p.x,f.p.y,t.x,t.y,'rgba(232,32,42,.35)',22);
   if(M.boss && f.rage){ ctx.font=`14px ${FTH}`; ctx.textAlign='center'; ctx.fillText('😡',f.p.x+(t.x-f.p.x)*.5,f.p.y+(t.y-f.p.y)*.5+5); }
   else if(M.boss){ ctx.fillStyle=INK; ctx.font=`14px ${FTH}`; ctx.textAlign='center'; ctx.fillText('👑',f.p.x+(t.x-f.p.x)*.5,f.p.y+(t.y-f.p.y)*.5+5); }
@@ -1283,9 +1298,9 @@ function drawBall(){
   if(ball.flash>0){ gr.addColorStop(0,'#fff'); gr.addColorStop(1,RED); }
   else if(tired){ gr.addColorStop(0,'#ddd'); gr.addColorStop(1,'#8d8780'); }
   else { gr.addColorStop(0,'#fff'); gr.addColorStop(.45,'#d9dde6'); gr.addColorStop(1,'#8e97ab'); }
-  disc(ball.x,ball.y+2.5,R,INK);
-  ctx.fillStyle=gr; disc(ball.x,ball.y,R,null); ctx.fill();
-  disc(ball.x,ball.y,R,null,INK,2.5);
+  if(S3) shade(ball.x,ball.y,R);
+  const p3=ball.flash<=0&&!tired&&pic3('steelball',ball.x,ball.y,R);
+  if(!p3){ disc(ball.x,ball.y+2.5,R,INK); ctx.fillStyle=gr; disc(ball.x,ball.y,R,null); ctx.fill(); disc(ball.x,ball.y,R,null,INK,2.5); }
   // eyes — it's a character!
   const lx=Math.max(-2,Math.min(2,ball.vx/300)), ly=Math.max(-2,Math.min(2,ball.vy/300));
   ctx.fillStyle=INK;

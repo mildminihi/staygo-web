@@ -238,7 +238,8 @@
             clearCards() {
                 for (let i = 1; i <= 4; i++) {
                     const cardSlot = document.getElementById(`card${i}`);
-                    cardSlot.innerHTML = '<div class="card-back">?</div>';
+                    cardSlot.innerHTML = '<div class="card-back cl-deal">?</div>';
+                    cardSlot.style.setProperty('--i', i - 1);
                     cardSlot.classList.remove('revealed');
                 }
             }
@@ -375,9 +376,12 @@
                 const colorClass = isRed ? 'red' : 'black';
                 
                 cardSlot.innerHTML = `
-                    <div class="card-front ${colorClass}">
-                        <div class="card-value">${card.card}</div>
-                        <div class="card-suit">${card.suit}</div>
+                    <div class="cl-turn">
+                        <div class="card-back" aria-hidden="true">?</div>
+                        <div class="card-front ${colorClass}">
+                            <div class="card-value">${card.card}</div>
+                            <div class="card-suit">${card.suit}</div>
+                        </div>
                     </div>
                 `;
                 cardSlot.classList.add('revealed');

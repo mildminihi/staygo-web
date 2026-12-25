@@ -70,7 +70,16 @@
     for (const [x, y] of [[-0.72, -0.1], [-0.68, 0.12], [-0.28, 0.12], [-0.52, 0.72], [-0.14, 0.72], [0, 0.4], [0.14, 0.72], [0.52, 0.72], [0.28, 0.12], [0.68, 0.12], [0.72, -0.1], [0.17, -0.27]]) c.lineTo(x * s, y * s);
     c.closePath();
   }
+  // 3D pieces (assets/js/fx3d). Until they load, or without WebGL, the flat emoji pieces below are used.
+  let S3 = null, P3 = null, slow = 0;
   function drawPiece(c, tier, x, y, r, ang = 0) {
+    const pic = S3 && S3.bake(`piece:${tier}`, r / 0.44, { view: 'flat' });
+    if (pic) {
+      c.save(); c.translate(x, y); c.rotate(ang);
+      c.drawImage(pic, -pic.width / 2, -pic.height / 2);
+      c.restore();
+      return;
+    }
     c.save();
     c.translate(x, y);
     c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
@@ -160,7 +169,7 @@
     if (s) return s;
     const r = radius(tier) * scale * dpr;
     s = document.createElement('canvas');
-    s.width = s.height = Math.ceil(r * 2 + 6);
+    s.width = s.height = Math.ceil(r * 2.3 + 6);
     drawPiece(s.getContext('2d'), tier, s.width / 2, s.width / 2, r);
     sprites.set(tier, s);
     return s;
@@ -484,7 +493,14 @@
       }
     }
 
-    for (const b of G.bodies) blit(b.tier, b.x, b.y, b.ang, b.born > 0 ? 1 - b.born * 2.2 : 1);
+    const grow = (b) => (b.born > 0 ? 1 - b.born * 2.2 : 1);
+    if (P3 && !P3.lost && slow < 40) {
+      const t0 = performance.now();
+      const pic = P3.draw(G.bodies.map((b) => ({ tier: b.tier, x: b.x, y: b.y, r: b.r, ang: b.ang, s: grow(b), vx: b.vx })), el.jar.width);
+      c.drawImage(pic, 0, 0, W, H);
+      // a phone that can't keep up falls back to ready-made pictures of the same pieces
+      slow = Math.max(0, slow + (performance.now() - t0 > 14 ? 1 : -0.5));
+    } else for (const b of G.bodies) blit(b.tier, b.x, b.y, b.ang, grow(b));
 
     for (const f of G.fx) {
       c.globalAlpha = Math.min(1, f.t * 2);
@@ -775,6 +791,17 @@
   buildChain(el.startChain, 17);
   renderBest();
   requestAnimationFrame(frame);
+  (document.fonts ? document.fonts.ready : Promise.resolve())
+    .then(() => Promise.all([import('/assets/js/fx3d/sprites.js'), import('/assets/js/fx3d/pieces.js')]))
+    .then(([s, p]) => {
+      if (!s.bake('piece:0', 64, { view: 'flat' })) return;
+      S3 = s;
+      P3 = p.createPieces(W, H);
+      sprites.clear();
+      buildChain(el.startChain, 17);
+      if (G) { buildChain(el.chain, 13); hud(); }
+    })
+    .catch((e) => console.warn('3D pieces unavailable', e));
   if (document.fonts) document.fonts.ready.then(() => { sprites.clear(); buildChain(el.startChain, 17); });
 
   if (DEBUG) {

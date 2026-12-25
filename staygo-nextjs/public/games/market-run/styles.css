@@ -302,3 +302,32 @@
 .mr-dayscore.sum { background: var(--sk-cream); }
 .mr-dayscore.joy { background: #fff0f6; }
 .mr-finalsets { font-size: 26px; letter-spacing: 4px; }
+
+/* 3D stalls and shopper */
+.mr-spot.is-3d { background: none; border-color: transparent; box-shadow: none; padding: 0; }
+.mr-spot.is-3d .mr-spotemo canvas { width: clamp(60px, 15vw, 104px) !important; height: clamp(60px, 15vw, 104px) !important; filter: drop-shadow(2px 4px 1px rgba(35, 31, 32, 0.28)); transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.mr-spot.is-3d:not(:disabled):hover .mr-spotemo canvas { transform: translateY(-4px) scale(1.07); }
+.mr-spot.is-3d .mr-spotname { margin-top: -6px; padding: 1px 8px; background: #fff; border: 2px solid var(--sg-ink); border-radius: 999px; box-shadow: 0 2px 0 var(--sg-ink); z-index: 1; }
+.mr-spot.is-3d.seen { background: none; }
+.mr-spot.is-3d.seen .mr-spotname { background: var(--sk-cream); }
+.mr-spot.is-3d.here { outline: 0; }
+.mr-spot.is-3d.here .mr-spotname { background: var(--sg-blue); color: #fff; }
+.mr-spot.is-3d.flashing { background: radial-gradient(closest-side, rgba(255, 194, 26, 0.9), transparent); }
+.mr-avatar.is-3d { filter: drop-shadow(1px 3px 1px rgba(35, 31, 32, 0.35)); transform: translate(-50%, -88%); }
+.mr-avatar.is-3d.walking { animation: none; }
+.mr-spot.is-3d .mr-spottag { top: 0; right: 50%; margin-right: -46px; }
+.mr-spot.is-3d .mr-spotbarg { bottom: -8px; left: -14px; }
+.mr-map {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.35) 0 3px, transparent 3px 26px) 50% 0 / 6% 100% no-repeat,
+    linear-gradient(90deg, transparent 46.6%, #b9a988 46.6%, #dfd3b9 47.2%, #dfd3b9 52.8%, #b9a988 52.8%, #b9a988 53.4%, transparent 53.4%),
+    linear-gradient(0deg, transparent 51.6%, #b9a988 51.6%, #dfd3b9 52.3%, #dfd3b9 57.8%, #b9a988 57.8%, #b9a988 58.4%, transparent 58.4%),
+    radial-gradient(circle at 24% 86%, rgba(255, 255, 255, 0.35), transparent 30%),
+    linear-gradient(160deg, #cdeabf, #a9d79d);
+}
+@media (max-width: 640px) {
+  .mr-map { aspect-ratio: 1 / 1.08; }
+  .mr-spot.is-3d .mr-spotname { font-size: 11px; padding: 0 6px; white-space: nowrap; margin-top: -4px; }
+  .mr-spot.is-3d .mr-spotbarg { width: 20px; height: 20px; font-size: 11px; left: -12px; bottom: -10px; }
+  .mr-avatar.is-3d canvas { width: 58px !important; height: 58px !important; }
+}

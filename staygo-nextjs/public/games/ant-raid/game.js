@@ -505,9 +505,9 @@
   function optionView(o) {
     if (o.kind === 'kit') {
       const [a, b] = o.towers.map((t) => TOWERS[t]);
-      return { icon: a.e + b.e, title: `<span>${a.name}</span> + <span>${b.name}</span>`, desc: `<span>${SCHOOLS[a.school].e} ${a.role}</span> · <span>${SCHOOLS[b.school].e} ${b.role}</span>` };
+      return { icon: o.towers.map((t) => towerIcon(t, 46)).join(''), title: `<span>${a.name}</span> + <span>${b.name}</span>`, desc: `<span>${SCHOOLS[a.school].e} ${a.role}</span> · <span>${SCHOOLS[b.school].e} ${b.role}</span>` };
     }
-    if (o.kind === 'tower') { const d = TOWERS[o.tower]; return { icon: d.e, title: `<span>ป้อมใหม่:</span> <span>${d.name}</span>`, desc: `<span>${SCHOOLS[d.school].e} ${SCHOOLS[d.school].name}</span> · <span>${d.role}</span> · 🪙 ${priceOf(d.cost)}` }; }
+    if (o.kind === 'tower') { const d = TOWERS[o.tower]; return { icon: towerIcon(o.tower, 56), title: `<span>ป้อมใหม่:</span> <span>${d.name}</span>`, desc: `<span>${SCHOOLS[d.school].e} ${SCHOOLS[d.school].name}</span> · <span>${d.role}</span> · 🪙 ${priceOf(d.cost)}` }; }
     if (o.kind === 'relic') { const r = RELICS[o.relic]; return { icon: r.e, title: r.name, desc: r.desc }; }
     if (o.kind === 'gold') return { icon: '💰', title: `เหรียญ +${o.gold}`, desc: 'เอาไปสร้างหรืออัปเกรดป้อม' };
     return { icon: '🍰', title: `ซ่อมเค้ก +${CONFIG.rewardHeal}`, desc: 'เค้กกลับมาบางส่วน' };
@@ -649,7 +649,7 @@
     G.enemies.push({
       id: ++G.uid, type, def, hp, max: hp, d, spd, gold, armor, regen: (m.regen || 0) * hp,
       hopT: def.hopEvery || 0, hopV: 0, slowT: 0, slowF: 0, frozenT: 0, freezeCd: 0, burnT: 0, burnDps: 0, burnSpread: 0,
-      flash: 0, flip: false, x: 0, y: 0, wob: Math.random() * 6,
+      flash: 0, flip: false, hx: 0, hy: 1, x: 0, y: 0, wob: Math.random() * 6,
     });
   }
 
@@ -754,6 +754,8 @@
       const p = posAt(en.d);
       en.x = p.x; en.y = p.y;
       if (p.dx) en.flip = p.dx > 0;
+      const turn = Math.min(1, dt * 9);
+      en.hx += (p.dx - en.hx) * turn; en.hy += (p.dy - en.hy) * turn;
       if (en.d >= G.trail.total) {
         en.dead = true;
         if (en.def.boss) G.bossEscaped++;
@@ -825,6 +827,7 @@
     const d = TOWERS[t.type];
     t.aim = Math.atan2(targets[0].y - t.y, targets[0].x - t.x);
     t.pulse = 0.12;
+    t.fired = true;
     if (s.kind === 'pulse') {
       targets.forEach((en) => hitWith(en, s, s.dmg, t));
       G.fx.push({ kind: 'ring', x: t.x, y: t.y, r: s.range, t: 0, T: 0.4, color: '#7dd3fc' });
@@ -971,7 +974,7 @@
       const star = G.starCells.has(key(s.c, s.r)) ? '<div class="ar-star">⭐ ช่องพลังพิเศษ: แรง +25% ระยะ +10%</div>' : '';
       p.innerHTML = star + '<div class="ar-build">' + TOWER_ORDER.filter((t) => G.unlocked.includes(t)).map((t) => {
         const d = TOWERS[t];
-        return `<button class="ar-tw" data-build="${t}" data-sfx="off"><span class="ar-twe">${d.e}</span><b>${d.name}</b><small>${SCHOOLS[d.school].e} ${d.role}</small><i>🪙 ${priceOf(d.cost)}</i></button>`;
+        return `<button class="ar-tw" data-build="${t}" data-sfx="off"><span class="ar-twe">${towerIcon(t, 34)}</span><b>${d.name}</b><small>${SCHOOLS[d.school].e} ${d.role}</small><i>🪙 ${priceOf(d.cost)}</i></button>`;
       }).join('') + '</div>';
     } else {
       const t = selTower();
@@ -986,7 +989,7 @@
         ups = `<button class="ar-br" data-up="${t.branch}" data-sfx="off"><b><span>${br.name}</span> Lv.3</b><small>${br.desc}</small><i>🪙 ${upgradeCost(t)}</i></button>`;
       } else ups = '<div class="ar-br max">✨ เลเวลสูงสุด</div>';
       p.innerHTML = `<div class="ar-info">
-        <span class="ar-twe big">${d.e}</span>
+        <span class="ar-twe big">${towerIcon(t.type, 48)}</span>
         <div class="ar-infotext"><b>${title}</b><small>${statLine(sp)}</small></div>
       </div>
       <div class="ar-ups">${ups}<button class="sg-btn small ar-sell" data-act="sell" data-sfx="off">ขาย<br>+${refundOf(t)}</button></div>`;
@@ -1038,7 +1041,30 @@
     }
     return s;
   }
+  // 3D pictures of the same things (assets/js/fx3d/sprites.js); the emoji stay as the fallback
+  let S3 = null;
+  const MODEL = {
+    '🎂': 'cake', '🍰': 'slice', '🍽️': 'plate', '📦': 'crate', '⭐': 'star', '☕': 'coffee', '📚': 'books', '🧃': 'juice', '🎮': 'gamepad',
+    '🪙': 'coin', '❄️': 'icecube', '🍿': 'kernel', '🌶️': 't_chili', '🃏': 'card', '♞': 'knight',
+  };
+  const pic = (name, size, opts) => S3 && S3.bake(name, size * CS, opts);
+  const put = (c, p, x, y, k = 1) => c.drawImage(p, x * CS - (p.width * k) / 2, y * CS - (p.height * k) / 2, p.width * k, p.height * k);
+  const towerPic = (type, size, yaw = 0) => pic(`tower:${type},${SCHOOLS[TOWERS[type].school].color}`, size, { yaw });
+  const towerIcon = (type, px) => {
+    const src = S3 && S3.url(`tower:${type},${SCHOOLS[TOWERS[type].school].color}`, px * 2, { yaw: 0.35 });
+    return src ? `<img src="${src}" width="${px}" height="${px}" alt="">` : TOWERS[type].e;
+  };
   function drawSprite(c, e, x, y, size, flip, rot) {
+    // sizes that change every frame share a few ready-made pictures and are scaled to fit
+    const want = size * 1.3 * CS, step = Math.ceil(want / 16) * 16;
+    const p = MODEL[e] && pic(MODEL[e], step / CS, { yaw: e === '🎂' || e === '🍰' ? 0.4 : 0, view: rot ? 'front' : 'top' });
+    if (p) {
+      c.save(); c.translate(x * CS, y * CS);
+      if (rot) c.rotate(rot);
+      c.drawImage(p, -want / 2, -want / 2, want, want);
+      c.restore();
+      return;
+    }
     const s = sprite(e, size * CS);
     c.save();
     c.translate(x * CS, y * CS);
@@ -1079,19 +1105,27 @@
       const ch = G.map[r][col];
       if (ch === '.' || ch === 'C') {
         const star = G.starCells.has(key(col, r));
-        c.fillStyle = star ? '#ffe9a3' : (r + col) % 2 ? '#98d692' : '#a3dc9c';
+        // raised tile: darker side below, light catching the top edge
+        c.fillStyle = star ? '#c99a1e' : '#5fa65b';
+        rrect(c, col * CS + pad, r * CS + pad + CS * 0.045, CS - pad * 2, CS - pad * 2, CS * 0.16); c.fill();
+        const face = c.createLinearGradient(0, r * CS, 0, (r + 1) * CS);
+        const [lit, dim] = star ? ['#fff3c2', '#ffdf85'] : (r + col) % 2 ? ['#aee3a7', '#90cf8a'] : ['#b8e9b1', '#9bd794'];
+        face.addColorStop(0, lit); face.addColorStop(1, dim);
+        c.fillStyle = face;
         rrect(c, col * CS + pad, r * CS + pad, CS - pad * 2, CS - pad * 2, CS * 0.16); c.fill();
         if (star) {
           c.strokeStyle = '#e0a800'; c.lineWidth = CS * 0.05; c.stroke();
-          const s = sprite('⭐', CS * 0.24);
+          const s = pic('star', 0.34, { view: 'front' }) || sprite('⭐', CS * 0.24);
           c.drawImage(s, (col + 0.82) * CS - s.width / 2, (r + 0.18) * CS - s.height / 2);
         }
       }
     }
     const pts = G.trail.pts;
     c.lineCap = 'round'; c.lineJoin = 'round';
-    c.strokeStyle = '#d9bf86'; c.lineWidth = CS * 0.86;
-    c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x * CS, y * CS) : c.moveTo(x * CS, y * CS))); c.stroke();
+    const trailPath = (dy) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x * CS, (y + dy) * CS) : c.moveTo(x * CS, (y + dy) * CS))); };
+    c.strokeStyle = 'rgba(60,90,50,.28)'; c.lineWidth = CS * 0.9; trailPath(0.07); c.stroke();
+    c.strokeStyle = '#c4a466'; c.lineWidth = CS * 0.86; trailPath(0.035); c.stroke();
+    c.strokeStyle = '#e6cf9a'; c.lineWidth = CS * 0.84; trailPath(0); c.stroke();
     c.strokeStyle = '#f5e4b8'; c.lineWidth = CS * 0.74; c.stroke();
     c.setLineDash([CS * 0.06, CS * 0.32]); c.strokeStyle = '#d2ad6b'; c.lineWidth = CS * 0.09; c.stroke();
     c.setLineDash([]);
@@ -1105,12 +1139,12 @@
     c.beginPath(); c.ellipse(ex * CS, (ey + 0.12) * CS, CS * 0.46, CS * 0.32, 0, 0, Math.PI * 2); c.fill(); c.stroke();
     for (const [k, e] of Object.entries(G.decor)) {
       const [dc, dr] = k.split(',').map(Number);
-      const s = sprite(e, CS * 0.7);
+      const s = (MODEL[e] && pic(MODEL[e], 0.98, { yaw: 0.5 })) || sprite(e, CS * 0.7);
       c.drawImage(s, (dc + 0.5) * CS - s.width / 2, (dr + 0.5) * CS - s.height / 2);
     }
     for (const k of G.crates.keys()) {
       const [cc, cr] = k.split(',').map(Number);
-      const s = sprite('📦', CS * 0.66);
+      const s = pic('crate', 0.94, { yaw: 0.35 }) || sprite('📦', CS * 0.66);
       c.drawImage(s, (cc + 0.5) * CS - s.width / 2, (cr + 0.5) * CS - s.height / 2);
     }
   }
@@ -1122,7 +1156,7 @@
     c.drawImage(bg, 0, 0);
     const pts = G.trail.pts;
     const [ex, ey] = pts[pts.length - 1];
-    drawSprite(c, G.lives > CONFIG.startLives / 2 ? '🎂' : G.lives > 0 ? '🍰' : '🍽️', ex, ey - 0.02, 0.72);
+    drawSprite(c, G.lives > CONFIG.startLives / 2 ? '🎂' : G.lives > 0 ? '🍰' : '🍽️', ex, ey - (S3 ? 0.1 : 0.02), S3 ? 0.98 : 0.72);
 
     for (const [k, hp] of G.crates) {
       if (hp >= CONFIG.crateHp) continue;
@@ -1144,6 +1178,18 @@
     for (const t of G.towers.values()) {
       const d = TOWERS[t.type];
       const bump = t.pulse > 0 ? 1 + t.pulse * 0.5 : 1;
+      const p3 = towerPic(t.type, 1.22, S3 && t.fired ? S3.heading(Math.cos(t.aim), Math.sin(t.aim)) : 0);
+      if (p3) {
+        c.fillStyle = 'rgba(35,31,32,.22)';
+        c.beginPath(); c.ellipse((t.x + 0.05) * CS, (t.y + 0.27) * CS, CS * 0.44, CS * 0.2, 0, 0, Math.PI * 2); c.fill();
+        if (t.branch) {
+          c.strokeStyle = t.branch === 'A' ? '#1a9bf0' : '#e8202a'; c.lineWidth = CS * 0.07;
+          c.beginPath(); c.ellipse(t.x * CS, (t.y + 0.21) * CS, CS * 0.45, CS * 0.29, 0, 0, Math.PI * 2); c.stroke();
+        }
+        put(c, p3, t.x, t.y - 0.08, bump);
+        if (t.lvl) pips(c, t.x, t.y + 0.42, t.lvl + 1, 3, '#ffc21a', true);
+        continue;
+      }
       c.fillStyle = '#231f20';
       c.beginPath(); c.arc(t.x * CS, (t.y + 0.05) * CS, CS * 0.4, 0, Math.PI * 2); c.fill();
       c.fillStyle = SCHOOLS[d.school].color;
@@ -1162,7 +1208,7 @@
       let lift = 0;
       if (en.def.fly) lift = 0.22 + wob;
       else if (en.hopV > 0) lift = Math.sin((1 - en.hopV / en.def.hop) * Math.PI) * 0.45;
-      if (lift > 0.05) {
+      if (lift > 0.05 || S3) {
         c.fillStyle = 'rgba(35,31,32,0.22)';
         c.beginPath(); c.ellipse(en.x * CS, (en.y + size * 0.3) * CS, size * 0.3 * CS, size * 0.1 * CS, 0, 0, Math.PI * 2); c.fill();
       }
@@ -1171,7 +1217,11 @@
         c.beginPath(); c.ellipse(en.x * CS, (en.y + size * 0.3) * CS, size * 0.45 * CS, size * 0.18 * CS, 0, 0, Math.PI * 2); c.fill();
       }
       c.globalAlpha = en.flash > 0 ? 0.55 : 1;
-      drawSprite(c, en.def.e, en.x, en.y + wob - lift, size, en.flip);
+      // walks along its own heading; the legs move with the ground it covers and stop when frozen
+      const stride = en.def.fly ? now * 14 + en.wob : en.d * 2.6;
+      const p3 = S3 && pic(en.type, size * 1.55, { yaw: S3.heading(en.hx, en.hy), f: Math.round((((stride % 1) + 1) % 1) * 8) / 8 % 1 });
+      if (p3) put(c, p3, en.x, en.y - lift - size * 0.06);
+      else drawSprite(c, en.def.e, en.x, en.y + wob - lift, size, en.flip);
       c.globalAlpha = 1;
       if (en.frozenT > 0) drawSprite(c, '❄️', en.x - size * 0.35, en.y - lift - size * 0.25, 0.24);
       if (en.burnT > 0) drawSprite(c, '🔥', en.x - size * 0.3, en.y - lift + size * 0.15, 0.24 + Math.sin(now * 20) * 0.03);
@@ -1389,4 +1439,7 @@
   }
   renderBest();
   requestAnimationFrame(frame);
+  import('/assets/js/fx3d/sprites.js')
+    .then((m) => { if (m.bake('ant', 48)) { S3 = m; if (G) { renderBG(); panel(); if (!el.pick.hidden) showPick(); } } })
+    .catch((e) => console.warn('3D pictures unavailable', e));
 })();

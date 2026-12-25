@@ -277,6 +277,12 @@ function render() {
     if (committing && $("champ").hidden) window.SFX?.play("fanfare");
     else if (committing) window.SFX?.play("point");
     $("champ").hidden = false;
+    import("/assets/js/fx3d/sprites.js")
+      .then((m) => {
+        const el = $("champ").querySelector(".tb-trophy");
+        if (el && m.show(el, "trophy", 150, { spin: 6, view: "front", ink: 0.014 })) el.classList.add("is-3d");
+      })
+      .catch((e) => console.warn("3D pictures unavailable", e));
   } else {
     if (committing) window.SFX?.play("point");
     $("champ").hidden = true;

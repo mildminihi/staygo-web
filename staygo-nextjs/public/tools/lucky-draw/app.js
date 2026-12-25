@@ -1,6 +1,7 @@
 // Lucky draw: a list of entries, drawn one at a time either on a spinning wheel or by names
 // flickering past. The winner is picked (crypto random) before the animation starts; the
 // animation only shows it.
+if (window.SFX) window.SFX.confetti = false; // this page throws its own
 const $ = (id) => document.getElementById(id);
 const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

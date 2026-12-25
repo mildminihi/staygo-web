@@ -73,3 +73,15 @@
   .dice-count-btn { flex: 1; padding: 1rem 0.5rem; }
 }
 .dice-controls { background: transparent; }
+
+/* 3D dice tray (assets/js/fx3d/dice.js) */
+.dice-tray {
+  height: clamp(220px, 36vh, 320px);
+  margin-bottom: 14px;
+  border: 3px solid var(--sg-ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 38%, #3fa877 0%, #23805a 62%, #17614a 100%);
+}
+.dice-tray[hidden] { display: none; }
+.dice-tray:not([hidden]) + .dice-results { display: none; }

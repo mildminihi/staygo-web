@@ -113,6 +113,7 @@
           <div class="ld-top">
             <div class="ld-seg" id="modes" role="tablist">
               <button data-mode="wheel" class="active">🎡 วงล้อ</button>
+              <button data-mode="capsule" id="capsuleTab" hidden>🔮 กาชาปอง</button>
               <button data-mode="flicker">🎰 สลับชื่อ</button>
             </div>
             <button id="fsBtn" class="sg-btn small" aria-label="เต็มจอ">⛶ เต็มจอ</button>
@@ -123,6 +124,7 @@
             <canvas id="wheel" class="ld-wheel" aria-label="วงล้อสุ่ม"></canvas>
             <button id="hub" class="ld-hub" aria-label="หมุน"><img src="/games/reveal-board/staygo-logo.png" alt="" /></button>
           </div>
+          <div id="capsuleBox" class="ld-capsule" hidden></div>
           <div id="flickerBox" class="ld-flicker" hidden>
             <div id="flickerText" class="ld-flicker-text">พร้อมจับ</div>
           </div>

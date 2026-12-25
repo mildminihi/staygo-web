@@ -41,3 +41,14 @@
 }
 .host-tools-container .button-primary { background: var(--sg-blue); color: #fff; }
 .host-tools-container .button-secondary { background: #fff; color: var(--sg-ink); }
+
+/* 3D dice tray and coin (assets/js/fx3d) */
+.dice-tray, .coin-tray {
+  border: 3px solid var(--sg-ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 38%, #3fa877 0%, #23805a 62%, #17614a 100%);
+}
+.dice-tray { height: clamp(220px, 38vh, 340px); margin-bottom: 14px; }
+.coin-tray { height: 190px; margin-top: 14px; }
+.dice-tray[hidden], .coin-tray[hidden] { display: none; }

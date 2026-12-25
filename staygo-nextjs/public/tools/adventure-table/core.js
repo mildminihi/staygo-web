@@ -126,6 +126,20 @@ export async function sendRoll(expr, { label = "", adv = 0, secret = false, req 
 }
 
 let fxTimer = null;
+// 3D dice (assets/js/fx3d/dice.js) for the big result card. Loaded in the background; until then, and
+// where 3D isn't available, the numbers flicker as before.
+let dice3 = null;
+let fxRun = 0;
+import("/assets/js/fx3d/dice.js")
+  .then(async (fx) => {
+    if (!fx.can3D()) return;
+    await fx.fontsReady();
+    const host = document.createElement("div");
+    host.className = "at-fx-tray";
+    dice3 = { host, max: fx.MAX_DICE, view: null, make: () => (dice3.view ||= fx.createDice(host)) };
+  })
+  .catch((e) => console.warn("3D dice unavailable", e));
+
 /** Big animated result in the middle of the screen. */
 export function rollFx(r, { mine = false, small = false } = {}) {
   let el = $("fx");
@@ -148,16 +162,29 @@ export function rollFx(r, { mine = false, small = false } = {}) {
   const maxDie = Math.max(6, ...(r.parts || []).map((p) => p.d));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
+  const run = ++fxRun;
   clearInterval(fxTimer);
   window.SFX?.play("dice");
   const done = () => {
+    if (run !== fxRun) return; // a newer roll took over the card
     numEl.textContent = r.total;
     el.classList.add("landed");
     if (mine) navigator.vibrate?.(r.crit ? [60, 40, 60] : 40);
     window.SFX?.play(r.crit === 1 ? "fanfare" : r.crit === -1 ? "lose" : "land");
-    setTimeout(() => el.classList.remove("on", "landed"), small ? 1800 : 2600);
+    setTimeout(() => run === fxRun && el.classList.remove("on", "landed"), small ? 1800 : 2600);
   };
   if (reduce) return done();
+  const thrown = (r.parts || []).flatMap((p) => p.r.map((result) => ({ faces: p.d, result })));
+  if (dice3 && !small && thrown.length && thrown.length <= dice3.max) {
+    const card = el.querySelector(".at-fx-card");
+    card.classList.add("has-3d");
+    numEl.before(dice3.host);
+    const view = dice3.make();
+    view.stage.resize();
+    // the breakdown would give the result away while the dice are still rolling
+    view.roll(thrown).then(done);
+    return;
+  }
   fxTimer = setInterval(() => {
     numEl.textContent = 1 + Math.floor(Math.random() * maxDie);
     if (++n >= 9) {

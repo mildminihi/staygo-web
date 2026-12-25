@@ -67,14 +67,35 @@
 .rl-card.open {
   background: #fff;
   color: var(--sg-ink);
-  animation: rl-flip 0.3s ease-out;
+  position: relative;
+  animation: rl-flip 0.62s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.rl-card.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg, var(--sg-ink) 0 10px, #3a3536 10px 20px);
+  visibility: hidden;
+  animation: rl-back 0.62s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .rl-card.open b {
   font-size: 36px;
   color: var(--sg-red);
 }
 @keyframes rl-flip {
-  from { transform: rotateY(80deg); }
+  0% { transform: perspective(1100px) rotateY(180deg); }
+  38% { transform: perspective(1100px) translateZ(90px) rotateY(90deg); }
+  78% { transform: perspective(1100px) translateZ(20px) rotateY(-9deg); }
+  100% { transform: perspective(1100px) rotateY(0); }
+}
+@keyframes rl-back {
+  0%, 37.9% { visibility: visible; }
+  38%, 100% { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rl-card.open, .rl-card.open::after { animation: none; }
 }
 .rl-emoji {
   font-size: 64px;

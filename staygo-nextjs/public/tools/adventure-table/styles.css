@@ -213,6 +213,10 @@ body.at-noscroll { overflow: hidden; }
 .at-fx-sub { font-size: 13px; color: var(--sk-muted); }
 .at-fx-sub s { opacity: 0.5; }
 .at-fx-tag { font-weight: 700; font-size: 20px; min-height: 0; }
+.at-fx-tray { width: min(460px, calc(100vw - 96px)); height: 240px; margin: 10px 0 4px; border: 3px solid var(--sg-ink); border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 38%, #6a4bc4 0%, #46309a 60%, #2f2070 100%); }
+.at-fx:not(.landed) .at-fx-card.has-3d { background: #fff; }
+.at-fx-card.has-3d .at-fx-num { font-size: 72px; }
+.at-fx:not(.landed) .has-3d .at-fx-num, .at-fx:not(.landed) .has-3d .at-fx-sub, .at-fx:not(.landed) .has-3d .at-fx-tag { visibility: hidden; }
 @keyframes at-pop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
 
 /* display screen (TV / stream) */

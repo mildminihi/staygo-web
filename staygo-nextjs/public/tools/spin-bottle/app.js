@@ -103,10 +103,24 @@ function geo() {
     el.style.left = cx + Math.sin(a) * R + "px";
     el.style.top = cy - Math.cos(a) * R + "px";
   });
+  bottle3?.place(cx, cy, len * 1.04);
   draw();
 }
 
+// 3D bottle (assets/js/fx3d/bottle.js); the SVG one stays where 3D isn't available
+let bottle3 = null;
+let loading3 = null;
+const load3D = () =>
+  (loading3 ||= import("/assets/js/fx3d/bottle.js").then(async (fx) => {
+    if (!fx.can3D()) return;
+    await fx.fontsReady();
+    bottle3 = fx.createBottle(stage);
+    bottle.style.display = "none";
+    if (!stage.hidden) bottle3.stage.resize(), geo();
+  }).catch((e) => console.warn("3D bottle unavailable", e)));
+
 function draw() {
+  if (bottle3) return bottle3.set(theta, omega);
   bottle.style.transform = `translate(-50%, -50%) rotate(${theta}rad)`;
 }
 
@@ -130,7 +144,8 @@ function open() {
   hideResult();
   $("hint").hidden = false;
   theta = rand() * TAU;
-  requestAnimationFrame(geo);
+  load3D();
+  requestAnimationFrame(() => (bottle3?.stage.resize(), geo()));
 }
 
 function close() {
@@ -174,7 +189,7 @@ function spin(w) {
     if (q !== lastQuarter && now - lastSound > 70) {
       lastQuarter = q;
       lastSound = now;
-      window.SFX?.tone(320 + Math.min(ns, 30) * 12, 0.03, { type: "triangle", vol: 0.08 });
+      window.SFX?.tone(320 + Math.min(ns, 30) * 12, 30, "triangle", 0.08);
     }
     if (ns > 0.04) raf = requestAnimationFrame(step);
     else stop();

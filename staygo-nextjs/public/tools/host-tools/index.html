@@ -966,6 +966,7 @@
             </div>
 
             <div id="diceResultDisplay" class="dice-result-display" style="display: none;">
+              <div id="diceTray" class="dice-tray" hidden></div>
               <div class="dice-result-sum" id="diceResultSum">-</div>
               <div class="dice-result-details" id="diceResultDetails">-</div>
             </div>
@@ -974,6 +975,7 @@
               <div>
                 <h3 style="margin-bottom: 1rem;">ทอยเหรียญ</h3>
                 <button id="flipCoinBtn" class="button-primary" style="width: 100%; transition: opacity 0.2s;">🪙 Flip Coin</button>
+                <div id="coinTray" class="coin-tray" hidden></div>
                 <div id="coinResult" style="text-align: center; font-size: 2rem; font-weight: 700; margin-top: 1rem; min-height: 3rem; display: flex; align-items: center; justify-content: center;"></div>
               </div>
               <div>
@@ -1417,6 +1419,32 @@
         renderHistory();
       }
 
+      // 3D dice and coin (assets/js/fx3d). null where 3D isn't available: the old animation plays instead.
+      const fx3d = { dice: null, coin: null };
+      (async () => {
+        try {
+          const fx = await import('/assets/js/fx3d/dice.js');
+          if (!fx.can3D()) return;
+          const { createCoin } = await import('/assets/js/fx3d/coin.js');
+          await fx.fontsReady();
+          fx3d.dice = () => {
+            const tray = document.getElementById('diceTray');
+            tray.hidden = false;
+            const d = (fx3d.diceView ||= fx.createDice(tray));
+            d.stage.resize();
+            return d;
+          };
+          fx3d.coin = () => {
+            const tray = document.getElementById('coinTray');
+            tray.hidden = false;
+            const c = (fx3d.coinView ||= createCoin(tray));
+            c.stage.resize();
+            return c;
+          };
+        } catch (e) { console.warn('3D unavailable', e); }
+      })();
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
       function rollDice() {
         const diceType = appState.dice.lastType;
         const count = appState.dice.lastCount;
@@ -1451,7 +1479,8 @@
         }
         
         // Show results after animation
-        setTimeout(() => {
+        const landed = fx3d.dice ? fx3d.dice().roll(rolls.map(result => ({ faces: sides, result }))) : wait(600);
+        landed.then(() => {
           window.SFX?.play('land');
           resultSum.textContent = sum;
           resultSum.classList.remove('dice-rolling');
@@ -1487,7 +1516,7 @@
           
           saveState();
           renderHistory();
-        }, 600);
+        });
       }
 
       function flipCoin() {
@@ -1509,7 +1538,9 @@
         
         // Show result after animation
         window.SFX?.play('whoosh');
-        setTimeout(() => {
+        const landed = fx3d.coin ? fx3d.coin().flip(result.includes('หัว')) : wait(1000);
+        if (fx3d.coin) { coinResultEl.textContent = '…'; coinResultEl.className = ''; }
+        landed.then(() => {
           window.SFX?.play('coin');
           coinResultEl.textContent = `${emoji} ${result}`;
           coinResultEl.className = 'result-appear';
@@ -1518,7 +1549,7 @@
           flipBtn.disabled = false;
           flipBtn.style.opacity = '1';
           flipBtn.classList.remove('button-flipping');
-        }, 1000);
+        });
       }
 
       function pickRandomPlayer() {

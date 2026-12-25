@@ -288,14 +288,14 @@
   animation: sc-pick 0.4s ease-out forwards;
 }
 @keyframes sc-pick {
-  to { transform: translateY(-10px) scale(1.08) rotate(3deg); }
+  to { transform: perspective(700px) translate3d(0, -10px, 60px) rotateY(-14deg) rotateX(8deg); }
 }
 .sc-grid.deal .sc-mini {
   animation: sc-deal 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
 .sc-grid.deal .sc-mini:nth-child(n) { animation-delay: calc(var(--i, 0) * 1ms); }
 @keyframes sc-deal {
-  from { transform: translateY(-40px) rotate(-12deg) scale(0.6); opacity: 0; }
+  from { transform: perspective(800px) translate3d(0, -80px, 200px) rotateX(55deg) rotateY(-80deg) rotateZ(-14deg); opacity: 0; }
 }
 
 /* ------------------------------------------------------------------ host layout */

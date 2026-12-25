@@ -117,6 +117,39 @@
   display: block;
 }
 
+/* 3D wheel (assets/js/fx3d/wheel.js): the canvas wheel, pointer and hub picture are replaced, the hub button stays */
+.ld-wheel-box.is-3d,
+.ld-capsule {
+  cursor: pointer;
+  overflow: hidden;
+  border: 3px solid var(--sg-ink);
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 42%, #fff7dd 0%, #ffe39a 55%, #ffc94a 100%);
+}
+.ld-capsule {
+  background: radial-gradient(circle at 50% 36%, #e9f7ff 0%, #a9dcfb 55%, #63bdf5 100%);
+}
+.ld-wheel-box.is-3d .ld-wheel,
+.ld-wheel-box.is-3d .ld-pointer,
+.ld-wheel-box.is-3d .ld-hub img {
+  display: none;
+}
+.ld-wheel-box.is-3d .ld-hub {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ld-capsule {
+  width: min(100%, 520px);
+  aspect-ratio: 1;
+}
+.ld-capsule[hidden],
+.ld-wheel-box[hidden],
+.ld-flicker[hidden],
+.ld-seg button[hidden] {
+  display: none;
+}
+
 .ld-flicker {
   width: 100%;
   min-height: 260px;
@@ -242,7 +275,9 @@
   padding: 16px;
 }
 .ld-stage:fullscreen .ld-wheel-box,
-.ld-stage.ld-big .ld-wheel-box {
+.ld-stage.ld-big .ld-wheel-box,
+.ld-stage:fullscreen .ld-capsule,
+.ld-stage.ld-big .ld-capsule {
   width: min(78vh, 92vw);
 }
 .ld-stage:fullscreen .ld-flicker,
@@ -265,4 +300,8 @@
   .ld-result-card {
     animation: none;
   }
+}
+@media (max-width: 560px) {
+  .ld-top { flex-wrap: wrap; justify-content: center; }
+  .ld-seg button { font-size: 14px; padding: 6px 10px; white-space: nowrap; }
 }

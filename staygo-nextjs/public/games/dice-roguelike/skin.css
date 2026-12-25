@@ -81,3 +81,18 @@ body.sg-skin .combo-effect {
 }
 .dice-slot, .stat-value-bar, .enemy-hp-bar { border-radius: 12px; }
 .map-node { border-radius: 14px; }
+
+/* dice tumble in from above in 3D */
+.dice-rolling { animation: dr-tumble 0.75s cubic-bezier(0.25, 0.7, 0.3, 1) backwards; }
+.dice-rolling:nth-child(2) { animation-delay: 0.05s; }
+.dice-rolling:nth-child(3) { animation-delay: 0.1s; }
+.dice-rolling:nth-child(4) { animation-delay: 0.15s; }
+.dice-rolling:nth-child(n + 5) { animation-delay: 0.2s; }
+@keyframes dr-tumble {
+  0% { transform: perspective(600px) translate3d(-60px, -90px, 220px) rotateX(540deg) rotateY(-400deg) rotateZ(120deg); opacity: 0; }
+  20% { opacity: 1; }
+  68% { transform: perspective(600px) translate3d(0, 0, 0) rotateX(0) rotateY(0); }
+  82% { transform: perspective(600px) translate3d(0, -9px, 26px) rotateX(16deg) rotateZ(-5deg); }
+  100% { transform: perspective(600px) translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .dice-rolling { animation: none; } }

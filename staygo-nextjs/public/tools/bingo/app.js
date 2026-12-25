@@ -170,9 +170,44 @@
     ball.className = 'bg-ball L' + LETTERS.indexOf(letterOf(n)) + (open ? ' open' : '');
     ball.querySelector('small').textContent = letterOf(n);
     ball.querySelector('b').textContent = n;
+    if (m3) return;
     ball.setAttribute('aria-label', open ? `${letterOf(n)} ${n}` : 'กดเปิดลูกบอล');
   }
+  // 3D machine (assets/js/fx3d/balls.js). It takes over the cage, chute and tray; without it they work as before.
+  let m3 = null, fx3 = null;
+  const L_COLORS = ['#1a9bf0', '#e8202a', '#ffc21a', '#22b573', '#8b5cf6'];
+  const colorOf = (n) => L_COLORS[LETTERS.indexOf(letterOf(n))];
+  async function load3D() {
+    if (fx3) return;
+    try {
+      fx3 = await import('/assets/js/fx3d/balls.js');
+      if (!fx3.can3D()) return;
+      await fx3.fontsReady();
+      while (busy) await new Promise((r) => setTimeout(r, 200));
+      const host = $('machine3d');
+      host.hidden = false;
+      m3 = fx3.createBallMachine(host, { kind: 'bingo' });
+      host.closest('.bg-machine').classList.add('is-3d');
+      host.addEventListener('click', () => (call.pending ? openBall() : spin()));
+      renderCaller();
+    } catch (e) { console.warn('3D machine unavailable', e); }
+  }
+  function fill3D() {
+    const left = [];
+    for (let n = 1; n <= 75; n++) if (!call.drawn.includes(n)) left.push(n);
+    for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
+    m3.stage.resize();
+    m3.fill(left.length, (i) => colorOf(left[i]));
+  }
+
   function renderCaller() {
+    load3D();
+    if (m3) {
+      m3.reset();
+      fill3D();
+      // a ball drawn before a reload is still waiting to be opened
+      if (call.pending) m3.draw({ color: colorOf(call.drawn[call.drawn.length - 1]), stirMs: 1 });
+    }
     fillWheel();
     const last = call.drawn[call.drawn.length - 1];
     setBall(last ?? null, !call.pending);
@@ -214,8 +249,8 @@
   function updateSpin() {
     const btn = $('spinBtn');
     const done = call.drawn.length >= 75 && !call.pending;
-    btn.disabled = busy || call.pending || done;
-    btn.textContent = done ? 'ครบ 75 ลูกแล้ว 🎉' : call.pending ? '👆 กดเปิดลูกบอลก่อน' : '🎡 หมุน!';
+    btn.disabled = busy || (call.pending && !m3) || done;
+    btn.textContent = done ? 'ครบ 75 ลูกแล้ว 🎉' : call.pending ? (m3 ? '👆 เปิดลูกบอล' : '👆 กดเปิดลูกบอลก่อน') : '🎡 หมุน!';
   }
 
   function spin() {
@@ -224,6 +259,7 @@
     const left = [];
     for (let n = 1; n <= 75; n++) if (!call.drawn.includes(n)) left.push(n);
     const n = left[Math.floor(Math.random() * left.length)];
+    if (m3 && left.length <= 30) fill3D(); // near the end the globe shows exactly what is left
     call.drawn.push(n);
     call.pending = true;
     store.set(KEY_CALL, call);
@@ -231,6 +267,10 @@
     $('trayHint').textContent = 'กำลังหมุน…';
     $('trayHint').hidden = false;
     updateSpin();
+    if (m3) {
+      m3.draw({ color: colorOf(n) }).then(() => { busy = false; updateSpin(); $('spinBtn').focus({ preventScroll: true }); });
+      return;
+    }
 
     const cage = $('cage');
     const spinMs = reduce ? 200 : 1700;
@@ -276,12 +316,19 @@
     store.set(KEY_CALL, call);
     const n = call.drawn[call.drawn.length - 1];
     setBall(n, true);
+    if (m3) {
+      busy = true;
+      updateSpin();
+      sfx('whoosh');
+      m3.open({ label: n, small: letterOf(n) }).then(() => { busy = false; sfx('reveal'); renderBoard(); updateSpin(); });
+      return;
+    }
     sfx('reveal');
     renderBoard();
     updateSpin();
   }
 
-  $('spinBtn').addEventListener('click', spin);
+  $('spinBtn').addEventListener('click', () => (call.pending ? openBall() : spin()));
   $('ball').addEventListener('click', openBall);
   $('resetCaller').addEventListener('click', (e) => {
     if (busy || !call.drawn.length) return;

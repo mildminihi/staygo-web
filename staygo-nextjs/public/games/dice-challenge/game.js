@@ -279,17 +279,25 @@ function handleRollDice() {
     if (!gameState.selectedCard) return;
     
     const result = gameState.rollDice();
-    renderDiceResults(result);
-    window.SFX?.play('dice');
-    
     // Check if card matches
     const matches = gameState.checkCardMatch();
-    setTimeout(() => window.SFX?.play(matches ? 'correct' : 'wrong'), 450);
-    if (matches) {
-        showCardMatch(true);
-    } else {
-        showCardMatch(false);
+    window.SFX?.play('dice');
+
+    const thrown = rollDice3D(result);
+    if (!thrown) {
+        renderDiceResults(result);
+        setTimeout(() => window.SFX?.play(matches ? 'correct' : 'wrong'), 450);
+        showCardMatch(matches);
+        return;
     }
+    const rollBtn = document.getElementById('rollDiceBtn');
+    if (rollBtn) rollBtn.disabled = true;
+    thrown.then(() => {
+        updateRollButtonState();
+        renderDiceResults(result);
+        window.SFX?.play(matches ? 'correct' : 'wrong');
+        showCardMatch(matches);
+    });
 }
 
 // Handle player count change (host mode)

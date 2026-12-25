@@ -101,12 +101,16 @@
   display: none;
 }
 .cd-card.fly {
-  animation: cd-fly 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation: cd-fly 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 @keyframes cd-fly {
   from {
-    transform: translateY(-40px) rotate(-14deg) scale(0.7);
+    transform: perspective(700px) translate3d(0, -90px, 180px) rotateX(50deg) rotateY(-110deg) rotateZ(-20deg);
     opacity: 0;
+  }
+  70% {
+    transform: perspective(700px) translate3d(0, 2px, 14px) rotateX(-6deg) rotateY(10deg) rotateZ(1deg);
+    opacity: 1;
   }
 }
 

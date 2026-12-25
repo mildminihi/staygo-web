@@ -109,6 +109,7 @@
               <span class="dice-count-label">ลูกเต๋าที่เลือก (<span id="diceQueueCount">0</span>)</span>
               <button class="button button-ghost button-sm" id="clearQueue" style="display: none;">ลบลูกเต๋าทั้งหมด</button>
             </div>
+            <div class="dice-tray" id="diceTray" hidden></div>
             <div class="dice-result-container" id="diceResultContainer">
               <div class="dice-placeholder">
                 <div class="dice-placeholder-icon">🎲</div>
@@ -250,8 +251,45 @@
           this.diceQueue = [];
           this.history = [];
           this.isRolling = false;
+          this.d3 = null; // 3D tray (assets/js/fx3d/dice.js); stays null where 3D isn't available
           
           this.init();
+          this.init3D();
+        }
+
+        async init3D() {
+          try {
+            const fx = await import('/assets/js/fx3d/dice.js');
+            if (!fx.can3D()) return;
+            await fx.fontsReady();
+            if (this.isRolling) await new Promise(r => { const t = setInterval(() => this.isRolling || (clearInterval(t), r()), 100); });
+            this.maxDice = fx.MAX_DICE;
+            const tray = document.getElementById('diceTray');
+            tray.hidden = false;
+            this.d3 = fx.createDice(tray);
+            tray.addEventListener('click', () => this.roll());
+            this.sync3D();
+          } catch (e) {
+            console.warn('3D dice unavailable', e);
+            document.getElementById('diceTray').hidden = true;
+            this.d3 = null;
+          }
+        }
+
+        use3D() {
+          return !!this.d3 && this.diceQueue.length > 0 && this.diceQueue.length <= this.maxDice;
+        }
+
+        // show the chosen dice resting on the tray (with their results, if they were rolled)
+        sync3D() {
+          if (!this.d3) return;
+          const on = this.use3D();
+          document.getElementById('diceTray').hidden = !on;
+          document.querySelector('.dice-display-section').classList.toggle('has-3d', on);
+          if (!on) return this.d3.clear();
+          this.d3.stage.resize();
+          const items = document.querySelectorAll('#diceResultContainer .dice-item');
+          this.d3.show(this.diceQueue.map((d, i) => ({ faces: d.faces, result: parseInt(items[i]?.querySelector('.dice-face').textContent) || undefined })));
         }
 
         init() {
@@ -300,11 +338,13 @@
         }
 
         addDiceToQueue(faces, isCustom) {
+          if (this.isRolling) return;
           this.diceQueue.push({ faces, isCustom });
           this.renderQueue();
         }
 
         removeDiceFromQueue(index) {
+          if (this.isRolling) return;
           this.diceQueue.splice(index, 1);
           
           // Check if we need to re-render or transition states
@@ -346,6 +386,7 @@
             } else {
               rollButton.disabled = false;
             }
+            this.sync3D();
           } else {
             // Normal queue rendering
             this.renderQueue();
@@ -353,7 +394,7 @@
         }
 
         clearQueue() {
-          if (this.diceQueue.length === 0) return;
+          if (this.diceQueue.length === 0 || this.isRolling) return;
           this.diceQueue = [];
           this.renderQueue();
         }
@@ -375,6 +416,7 @@
             `;
             rollButton.disabled = true;
             clearButton.style.display = 'none';
+            this.sync3D();
             return;
           }
 
@@ -398,13 +440,15 @@
               this.removeDiceFromQueue(index);
             });
           });
+          this.sync3D();
         }
 
         async roll() {
           if (this.isRolling || this.diceQueue.length === 0) return;
           this.isRolling = true;
 
-          const results = [];
+          const results = this.diceQueue.map(d => ({ faces: d.faces, isCustom: d.isCustom, result: Math.floor(Math.random() * d.faces) + 1 }));
+          const in3D = this.use3D();
           const container = document.getElementById('diceResultContainer');
           const clearButton = document.getElementById('clearQueue');
           
@@ -427,21 +471,24 @@
           // Tumble with flickering numbers before the first die lands
           window.SFX?.play('dice');
           const faces = this.diceQueue.map(d => d.faces);
-          const flicker = setInterval(() => {
+          if (in3D) {
+            diceElements.forEach(el => { el.querySelector('.dice-face').textContent = '·'; });
+            document.getElementById('diceTray').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          const flicker = in3D ? 0 : setInterval(() => {
             diceElements.forEach((el, i) => {
               if (el.classList.contains('rolling')) el.querySelector('.dice-face').textContent = Math.floor(Math.random() * faces[i]) + 1;
             });
           }, 70);
-          await new Promise(resolve => setTimeout(resolve, 650));
+          await (in3D ? this.d3.roll(results) : new Promise(resolve => setTimeout(resolve, 650)));
 
           // Roll each die
           for (let i = 0; i < this.diceQueue.length; i++) {
             const dice = this.diceQueue[i];
-            const result = Math.floor(Math.random() * dice.faces) + 1;
-            results.push({ faces: dice.faces, isCustom: dice.isCustom, result });
+            const result = results[i].result;
             
             // Stagger the reveal
-            await new Promise(resolve => setTimeout(resolve, 150));
+            await new Promise(resolve => setTimeout(resolve, in3D ? 45 : 150));
             
             const diceElement = diceElements[i];
             diceElement.classList.remove('rolling');

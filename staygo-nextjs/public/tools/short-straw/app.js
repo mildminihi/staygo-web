@@ -76,12 +76,14 @@ renderSettings();
 $("go").onclick = async () => {
   $("stage").hidden = false;
   newRound();
+  start3D();
   try {
     await document.documentElement.requestFullscreen?.();
   } catch {}
 };
 function closeStage() {
   clearTimers();
+  view3?.stop();
   $("stage").hidden = true;
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
@@ -100,6 +102,27 @@ const holds = new Map(); // hold mode: pointerId -> stick index
 let timers = [];
 let countTimer = 0;
 let geo = null;
+
+// 3D hand and sticks (assets/js/fx3d/straws.js). They follow the elements below, which turn invisible;
+// where 3D isn't available those are simply shown as before.
+let view3 = null;
+const fx3 = import("/assets/js/fx3d/straws.js").catch((e) => console.warn("3D sticks unavailable", e));
+async function start3D() {
+  const fx = await fx3;
+  if (!fx || stage.hidden || !fx.can3D()) return;
+  try {
+    if (!view3) {
+      view3 = fx.createStraws(stage, { rig: $("rig"), hand: $("hand") });
+      view3.setSticks(sticks);
+    }
+    view3.setGeo(geo);
+    view3.start();
+    stage.classList.add("is-3d");
+  } catch (e) {
+    console.warn("3D sticks unavailable", e);
+    view3 = null;
+  }
+}
 
 const later = (ms, fn) => timers.push(setTimeout(fn, reduced ? Math.min(ms, 150) : ms));
 function clearTimers() {
@@ -147,6 +170,7 @@ function newRound() {
     s.el = el;
     $("sticks").appendChild(el);
   }
+  view3?.setSticks(sticks);
   stage.classList.remove("done", "tense");
   // Bring the hand back with no transition and slide the whole rig (hand + sticks) in together,
   // so no stick's bottom is ever visible outside the fist.
@@ -188,6 +212,7 @@ function computeGeo() {
 
 function layout(instant) {
   geo = computeGeo();
+  view3?.setGeo(geo);
   const { k, cx, cy, gap, baseline, half } = geo;
   for (const s of sticks) s.angle = s.slot * half;
   stage.style.setProperty("--k", k);
@@ -372,12 +397,12 @@ function startCountdown() {
   stage.classList.add("tense");
   let n = 3;
   showCount(n);
-  window.SFX?.tone(600, 0.12);
+  window.SFX?.tone(600, 120);
   countTimer = setInterval(() => {
     n--;
     if (n > 0) {
       showCount(n);
-      window.SFX?.tone(600 + (3 - n) * 150, 0.12);
+      window.SFX?.tone(600 + (3 - n) * 150, 120);
       navigator.vibrate?.(20);
     } else {
       clearInterval(countTimer);

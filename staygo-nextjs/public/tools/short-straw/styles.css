@@ -193,6 +193,20 @@
   transform: translateY(110vh);
 }
 
+/* drawn in 3D instead (assets/js/fx3d/straws.js); these still move, and carry the names and finger marks */
+.ss-stage.is-3d .ss-hand {
+  visibility: hidden;
+}
+.ss-stage.is-3d .ss-stick {
+  background: none;
+  box-shadow: none;
+  filter: none;
+  border-radius: calc(var(--w) / 2) calc(var(--w) / 2) 3px 3px;
+}
+.ss-stage.is-3d .ss-band {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ overlay text & buttons */
 .ss-msg {
   position: absolute;

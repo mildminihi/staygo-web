@@ -37,9 +37,27 @@ function Die({ face, className = '', label }: { face: number; className?: string
   );
 }
 
+// how to turn the cube so that a face points at the viewer (matches the .nf-side transforms in globals.css)
+const TURN: Record<number, [number, number]> = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+
+// The middle die is a real cube. Until the first roll its front shows the 0 that doesn't exist.
+function Cube({ face, rolling, spin }: { face: number; rolling: boolean; spin: number }) {
+  const [x, y] = TURN[face || 1];
+  return (
+    <span className={`nf-cube-box${face === 0 ? ' blank' : ''}${rolling ? ' rolling' : ''}`} role="img" aria-label={String(face)}>
+      <span className="nf-cube" style={{ transform: `rotateX(-14deg) rotateY(-18deg) rotateX(${x + spin * 720}deg) rotateY(${y + spin * 1080}deg)` }}>
+        {[1, 2, 3, 4, 5, 6].map((n) => (
+          <Die key={n} face={n === 1 && face === 0 ? 0 : n} className={`nf-side s${n}`} label="" />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 export default function NotFoundDice({ destinations, clip }: { destinations: Destination[]; clip: Clip }) {
   const [face, setFace] = useState(0);
   const [rolling, setRolling] = useState(false);
+  const [spin, setSpin] = useState(0);
   const [dest, setDest] = useState<Destination | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -67,29 +85,24 @@ export default function NotFoundDice({ destinations, clip }: { destinations: Des
     setRolling(true);
     setDest(null);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const steps = reduced ? 1 : 12;
-    let step = 0;
-    const tick = () => {
-      step++;
-      if (step >= steps) {
-        setFace(final);
-        setRolling(false);
-        setDest(next);
-        (window as unknown as { SFX?: { play: (s: string) => void } }).SFX?.play?.('land');
-        window.gtag?.('event', 'not_found_roll', { destination: next.href });
-        return;
-      }
-      setFace(1 + rnd(6));
-      timer.current = setTimeout(tick, 50 + step * 12);
-    };
-    tick();
+    const sfx = (s: string) => (window as unknown as { SFX?: { play: (s: string) => void } }).SFX?.play?.(s);
+    // the CSS transition on .nf-cube does the tumbling; this just waits for it
+    setFace(final);
+    setSpin((s) => s + 1);
+    if (!reduced) sfx('dice');
+    timer.current = setTimeout(() => {
+      setRolling(false);
+      setDest(next);
+      sfx('land');
+      window.gtag?.('event', 'not_found_roll', { destination: next.href });
+    }, reduced ? 0 : 1300);
   }
 
   return (
     <div className="nf-wrap">
       <button type="button" className="nf-dice" onClick={roll} aria-label="ทอยลูกเต๋า">
         <Die face={4} label="4" />
-        <Die face={face} className={`nf-mid${rolling ? ' rolling' : ''}${face === 0 ? ' blank' : ''}`} label={face === 0 ? '0' : String(face)} />
+        <Cube face={face} rolling={rolling} spin={spin} />
         <Die face={4} label="4" />
       </button>
 

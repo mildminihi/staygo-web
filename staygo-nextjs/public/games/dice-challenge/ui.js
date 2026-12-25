@@ -225,6 +225,29 @@ function updateRollButtonState() {
     }
 }
 
+// 3D dice (assets/js/fx3d/dice.js); null where 3D isn't available, then the flat dice are used
+let dice3 = null;
+import('/assets/js/fx3d/dice.js').then(async (fx) => {
+    if (!fx.can3D()) return;
+    await fx.fontsReady();
+    dice3 = { create: fx.createDice, view: null };
+}).catch((e) => console.warn('3D dice unavailable', e));
+
+// Throws the dice in 3D and resolves once they have landed. Returns null when 3D isn't available.
+function rollDice3D(result) {
+    const diceDisplay = document.getElementById('diceDisplay');
+    const tray = document.getElementById('diceTray');
+    if (!dice3 || !diceDisplay || !tray) return null;
+    diceDisplay.style.display = 'block';
+    document.getElementById('diceResults').innerHTML = '';
+    document.getElementById('diceSum').textContent = '…';
+    tray.hidden = false;
+    dice3.view = dice3.view || dice3.create(tray);
+    dice3.view.stage.resize();
+    tray.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return dice3.view.roll(result.dice.map((n) => ({ faces: 6, result: n })));
+}
+
 // Render dice results (normal mode)
 function renderDiceResults(result) {
     const diceDisplay = document.getElementById('diceDisplay');
@@ -236,7 +259,7 @@ function renderDiceResults(result) {
     diceDisplay.style.display = 'block';
     diceResults.innerHTML = '';
     
-    result.dice.forEach((die, index) => {
+    if (!dice3) result.dice.forEach((die, index) => {
         const dieElement = document.createElement('div');
         dieElement.className = 'die';
         dieElement.textContent = die;

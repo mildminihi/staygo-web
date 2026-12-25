@@ -268,3 +268,19 @@
   .bg *, .bg *::after, .bg *::before { animation: none !important; }
   .bg-strikes line.draw { stroke-dashoffset: 0; }
 }
+
+/* ---------- 3D machine (assets/js/fx3d/balls.js) ---------- */
+.bg-3d {
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  max-height: 62vh;
+  border: 3px solid var(--sg-ink);
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 36%, #e9f7ff 0%, #a9dcfb 55%, #63bdf5 100%);
+}
+.bg-3d[hidden],
+.bg-machine.is-3d .bg-cage,
+.bg-machine.is-3d .bg-chute,
+.bg-machine.is-3d .bg-tray { display: none; }

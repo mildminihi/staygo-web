@@ -31,7 +31,7 @@ function load() {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
     if (d) {
       $("items").value = d.text || "";
-      state.mode = d.mode === "flicker" ? "flicker" : "wheel";
+      state.mode = ["flicker", "capsule"].includes(d.mode) ? d.mode : "wheel";
       state.removeAfter = d.removeAfter !== false;
       state.history = Array.isArray(d.history) ? d.history.slice(-MAX) : [];
     }
@@ -43,10 +43,14 @@ function refresh() {
   $("itemCount").textContent = list.length;
   $("spinBtn").disabled = spinning || list.length < 2;
   $("emptyHint").hidden = list.length >= 2;
-  $("spinBtn").textContent = state.mode === "wheel" ? "🎡 หมุน!" : "🎰 จับสลาก!";
-  for (const b of $("modes").children) b.classList.toggle("active", b.dataset.mode === state.mode);
-  $("wheelBox").hidden = state.mode !== "wheel";
-  $("flickerBox").hidden = state.mode !== "flicker";
+  // capsules only exist in 3D; until that has loaded (or if it can't) show the wheel instead
+  const mode = shownMode();
+  $("spinBtn").textContent = mode === "wheel" ? "🎡 หมุน!" : mode === "capsule" ? "🔮 หมุนกาชา!" : "🎰 จับสลาก!";
+  for (const b of $("modes").children) b.classList.toggle("active", b.dataset.mode === mode);
+  $("wheelBox").hidden = mode !== "wheel";
+  $("flickerBox").hidden = mode !== "flicker";
+  $("capsuleBox").hidden = mode !== "capsule";
+  if (mode === "capsule" && !spinning) fillCapsules();
   $("removeAfter").checked = state.removeAfter;
   renderHistory();
   drawWheel();
@@ -73,6 +77,37 @@ function removeEntry(name) {
   $("items").value = lines.join("\n");
 }
 
+// ---------------------------------------------------------------- 3D (assets/js/fx3d)
+let wheel3 = null;
+let fxBalls = null; // module; the machine itself is built the first time that tab is opened
+let machine = null;
+let filled = -1;
+const shownMode = () => (state.mode === "capsule" && !fxBalls ? "wheel" : state.mode);
+
+async function init3D() {
+  try {
+    const fx = await import("/assets/js/fx3d/wheel.js");
+    if (!fx.can3D()) return;
+    const balls = await import("/assets/js/fx3d/balls.js");
+    await fx.fontsReady();
+    while (spinning) await new Promise((r) => setTimeout(r, 200));
+    wheel3 = fx.createWheel($("wheelBox"), { logo: "/games/reveal-board/staygo-logo.png" });
+    fxBalls = balls;
+    $("wheelBox").classList.add("is-3d");
+    $("capsuleTab").hidden = false;
+    refresh();
+  } catch (e) {
+    console.warn("3D unavailable", e);
+  }
+}
+function fillCapsules() {
+  machine ||= fxBalls.createBallMachine($("capsuleBox"), { kind: "capsule" });
+  machine.stage.resize();
+  const n = Math.max(1, Math.min(30, items().length));
+  if (n !== filled) machine.fill(n);
+  filled = n;
+}
+
 // ---------------------------------------------------------------- wheel
 const canvas = $("wheel");
 const ctx = canvas.getContext("2d");
@@ -97,9 +132,14 @@ function fitText(text, max) {
 }
 
 function drawWheel() {
-  if (state.mode !== "wheel") return;
-  fitCanvas();
+  if (shownMode() !== "wheel") return;
   const list = items();
+  if (wheel3) {
+    wheel3.setSlices(list, COLORS);
+    wheel3.update(rotation);
+    return;
+  }
+  fitCanvas();
   const r = size / 2;
   ctx.clearRect(0, 0, size, size);
   ctx.save();
@@ -165,22 +205,25 @@ function spinWheel(list, winner) {
   let target = -(winner + 0.5 + jitter) * s;
   while (target < rotation + turns * Math.PI * 2) target += Math.PI * 2;
   const start = rotation;
-  const dur = reduced ? 300 : 4200 + rnd(1400);
+  const dur = reduced ? 300 : (wheel3 ? 5200 : 4200) + rnd(1400);
   const t0 = performance.now();
   let last = indexAt(rotation, n);
   let lastTick = 0;
+  wheel3?.start();
   return new Promise((done) => {
     const step = (now) => {
       const t = Math.min(1, (now - t0) / dur);
       const e = 1 - Math.pow(1 - t, 4);
       rotation = start + (target - start) * e;
-      drawWheel();
+      if (wheel3) wheel3.update(rotation, { focus: t > 0.45 && t < 1 ? 1 : 0 });
+      else drawWheel();
       const idx = indexAt(rotation, n);
       if (idx !== last) {
         last = idx;
         if (now - lastTick > 45) {
           lastTick = now;
           window.SFX?.play("click");
+          wheel3?.tick();
           const p = $("pointer");
           p.classList.remove("flap");
           void p.offsetWidth;
@@ -190,7 +233,10 @@ function spinWheel(list, winner) {
       if (t < 1) requestAnimationFrame(step);
       else {
         rotation = target % (Math.PI * 2);
-        done();
+        if (!wheel3) return done();
+        // hold on the pointer for a beat, then pull back
+        wheel3.update(rotation, { focus: 1 });
+        setTimeout(() => (wheel3.stop(), done()), 650);
       }
     };
     requestAnimationFrame(step);
@@ -227,6 +273,13 @@ function flicker(list, winner) {
   });
 }
 
+async function capsule(name) {
+  fillCapsules();
+  await machine.draw({ color: COLORS[rnd(COLORS.length)] });
+  await machine.open({ label: name });
+  await new Promise((r) => setTimeout(r, 900));
+}
+
 // ---------------------------------------------------------------- draw
 async function draw() {
   const list = items();
@@ -236,7 +289,9 @@ async function draw() {
   $("items").disabled = true;
   refresh();
   const winner = rnd(list.length);
-  if (state.mode === "wheel") await spinWheel(list, winner);
+  const mode = shownMode();
+  if (mode === "wheel") await spinWheel(list, winner);
+  else if (mode === "capsule") await capsule(list[winner]);
   else await flicker(list, winner);
   spinning = false;
   $("items").disabled = false;
@@ -262,6 +317,7 @@ function closeResult() {
   if ($("result").hidden) return;
   $("result").hidden = true;
   $("resultCta").textContent = "";
+  machine?.reset();
   if (pending !== null) {
     removeEntry(pending);
     pending = null;
@@ -341,6 +397,8 @@ $("restoreBtn").onclick = () => {
 $("spinBtn").onclick = draw;
 $("hub").onclick = draw;
 canvas.onclick = draw;
+$("wheelBox").addEventListener("click", (e) => wheel3 && e.target === $("wheelBox") && draw());
+$("capsuleBox").onclick = draw;
 $("again").onclick = draw;
 $("closeResult").onclick = closeResult;
 $("result").onclick = (e) => {
@@ -366,3 +424,4 @@ document.fonts?.ready.then(drawWheel);
 
 load();
 refresh();
+init3D();

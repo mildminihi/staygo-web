@@ -5621,16 +5621,24 @@ h3 {
   overflow: hidden;
   box-shadow: var(--shadow-md);
 }
+.gp-result.rolling {
+  animation: gp-turn 0.24s linear infinite;
+}
 .gp-result.landed {
-  animation: gp-land 0.35s ease-out;
+  animation: gp-land 0.8s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes gp-turn {
+  0% { transform: perspective(1200px) translateZ(-60px) rotateY(-32deg); opacity: 0.55; }
+  50% { transform: perspective(1200px) translateZ(-20px) rotateY(0); opacity: 1; }
+  100% { transform: perspective(1200px) translateZ(-60px) rotateY(32deg); opacity: 0.55; }
 }
 .gp-result.rolling .gp-thumb img {
   filter: saturate(0.6) blur(1px);
 }
 @keyframes gp-land {
-  0% { transform: scale(0.96); }
-  60% { transform: scale(1.02); }
-  100% { transform: scale(1); }
+  0% { transform: perspective(1200px) translateZ(140px) rotateY(-200deg); }
+  70% { transform: perspective(1200px) translateZ(30px) rotateY(10deg); }
+  100% { transform: perspective(1200px) rotateY(0); }
 }
 .gp-thumb {
   position: relative;
@@ -5706,6 +5714,7 @@ h3 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .gp-result.rolling,
   .gp-result.landed {
     animation: none;
   }
@@ -6082,15 +6091,39 @@ h3 {
 .nf-die i.on {
   background: #231f20;
 }
-.nf-dice .nf-die:first-child { transform: rotate(-8deg); }
-.nf-dice .nf-die:last-child { transform: rotate(7deg); }
-.nf-mid {
-  background: #ffc21a;
+.nf-dice > .nf-die:first-child { transform: rotate(-8deg); }
+.nf-dice > .nf-die:last-child { transform: rotate(7deg); }
+.nf-cube-box {
+  --s: clamp(78px, 22vw, 132px);
+  width: var(--s);
+  height: var(--s);
+  perspective: 700px;
   transform: translateY(-10px);
 }
-.nf-mid i.on {
+.nf-cube {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 1.3s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.nf-side {
+  position: absolute;
+  inset: 0;
+  background: #ffc21a;
+  box-shadow: none;
+  border-radius: 7%;
+}
+.nf-side i.on {
   background: #e8202a;
 }
+.nf-side.s1 { transform: translateZ(calc(var(--s) / 2)); }
+.nf-side.s6 { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.nf-side.s3 { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); filter: brightness(0.88); }
+.nf-side.s4 { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); filter: brightness(0.88); }
+.nf-side.s2 { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); filter: brightness(1.06); }
+.nf-side.s5 { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); filter: brightness(0.8); }
 .nf-zero {
   grid-column: 1 / -1;
   grid-row: 1 / -1;
@@ -6104,13 +6137,13 @@ h3 {
   /* Kanit digits sit low in the line box; lift the 0 to the middle of the die */
   transform: translateY(calc(var(--s) * -0.1));
 }
-.nf-mid.blank {
+.nf-cube-box.blank {
   animation: nf-wobble 2.4s ease-in-out infinite;
 }
-.nf-mid.rolling {
-  animation: nf-tumble 0.18s linear infinite;
+.nf-cube-box.rolling {
+  animation: nf-toss 1.3s ease-out;
 }
-.nf-dice:hover .nf-mid.blank {
+.nf-dice:hover .nf-cube-box.blank {
   animation-duration: 0.8s;
 }
 @keyframes nf-wobble {
@@ -6119,9 +6152,12 @@ h3 {
   86% { transform: translateY(-10px) rotate(8deg); }
   93% { transform: translateY(-12px) rotate(-4deg); }
 }
-@keyframes nf-tumble {
-  from { transform: translateY(-26px) rotate(0); }
-  to { transform: translateY(-26px) rotate(90deg); }
+@keyframes nf-toss {
+  0% { transform: translateY(-10px); }
+  35% { transform: translateY(-90px) scale(1.12); }
+  70% { transform: translateY(-10px); }
+  83% { transform: translateY(-30px); }
+  100% { transform: translateY(-10px); }
 }
 .nf-title {
   margin: 10px 0 0;
@@ -6235,9 +6271,30 @@ h3 {
   line-height: 1.4;
 }
 @media (prefers-reduced-motion: reduce) {
-  .nf-mid.blank,
-  .nf-mid.rolling,
+  .nf-cube { transition: none; }
+  .nf-cube-box.blank,
+  .nf-cube-box.rolling,
   .nf-go {
     animation: none;
+  }
+}
+
+/* Home and tools: cards tip toward you in 3D on hover (mouse only) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tool-button,
+  .game-card {
+    transform-style: preserve-3d;
+    transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.25s, border-color 0.15s;
+  }
+  .tool-button:hover,
+  .game-card:hover:not(.game-card-disabled) {
+    transform: perspective(800px) translateY(-5px) rotateX(9deg);
+    box-shadow: 0 20px 28px -14px rgba(17, 24, 39, 0.32);
+  }
+  .tool-icon {
+    transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.6);
+  }
+  .tool-button:hover .tool-icon {
+    transform: translateZ(46px) translateY(-4px) rotateX(-9deg) scale(1.18);
   }
 }

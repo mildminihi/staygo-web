@@ -369,7 +369,7 @@
           this.resultsContainer.className = 'team-results-grid';
           this.resultsContainer.innerHTML = this.teams.map((team, index) => {
             return `
-              <div class="team-card" style="border-color: ${team.color};">
+              <div class="team-card" style="border-color: ${team.color}; --i: ${index};">
                 <div class="team-card-header" style="background-color: ${team.color};">
                   <h3 class="team-card-title" style="color: ${team.ink}; text-shadow: none;">${team.name}</h3>
                   <span class="team-card-count" style="color: ${team.ink};">${team.members.length} คน</span>

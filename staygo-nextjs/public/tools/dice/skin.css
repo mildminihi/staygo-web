@@ -43,3 +43,24 @@ body.sg-skin .dice-total-value {
 @media (prefers-reduced-motion: reduce) {
   body.sg-skin .dice-item.rolling, body.sg-skin .dice-item.revealed, body.sg-skin .dice-item.landed-max, body.sg-skin .dice-total-value { animation: none; }
 }
+
+/* 3D tray: the dice themselves are drawn by assets/js/fx3d/dice.js, the squares below become small chips */
+.dice-tray {
+  height: clamp(280px, 48vh, 440px);
+  margin: 0 0 18px;
+  border: 3px solid var(--sg-ink);
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(ellipse at 50% 38%, #3fa877 0%, #23805a 62%, #17614a 100%);
+  box-shadow: inset 0 0 0 7px #8a5a2f, inset 0 0 0 10px var(--sg-ink), inset 0 14px 34px 6px rgba(0, 0, 0, 0.35);
+}
+.dice-tray[hidden] { display: none; }
+body.sg-skin .has-3d .dice-result-container { min-height: 0; gap: 12px; margin-bottom: 14px; }
+body.sg-skin .has-3d .dice-item { width: 56px; height: 58px; }
+body.sg-skin .has-3d .dice-face { font-size: 24px; line-height: 1; margin-bottom: 14px; }
+body.sg-skin .has-3d .dice-item.rolling { animation: none; background: var(--sk-soft); }
+body.sg-skin .has-3d .dice-item.rolling .dice-face { color: var(--sk-muted); }
+@media (max-width: 640px) {
+  body.sg-skin .dice-display-section.has-3d { padding: 16px; }
+}

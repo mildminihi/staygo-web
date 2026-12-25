@@ -166,7 +166,7 @@
   font-size: 18px;
   font-weight: 500;
   line-height: 1.5;
-  animation: sb-flip 0.35s ease-out;
+  animation: sb-flip 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .sb-card.truth {
   background: #e3f1fd;
@@ -175,7 +175,9 @@
   background: #ffe3e0;
 }
 @keyframes sb-flip {
-  from { transform: rotateX(80deg); opacity: 0; }
+  0% { transform: perspective(900px) translateZ(80px) rotateX(-100deg); opacity: 0; }
+  70% { transform: perspective(900px) translateZ(20px) rotateX(12deg); opacity: 1; }
+  100% { transform: perspective(900px) rotateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

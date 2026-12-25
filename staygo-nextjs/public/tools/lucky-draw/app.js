@@ -23,8 +23,10 @@ const items = () =>
     .slice(0, MAX);
 
 function save() {
+  // a winner still on the result card is already drawn: a reload must not bring them back
+  const text = pending === null ? $("items").value : withoutEntry($("items").value, pending);
   try {
-    localStorage.setItem(KEY, JSON.stringify({ text: $("items").value, mode: state.mode, removeAfter: state.removeAfter, history: state.history }));
+    localStorage.setItem(KEY, JSON.stringify({ text, mode: state.mode, removeAfter: state.removeAfter, history: state.history }));
   } catch {}
 }
 function load() {
@@ -70,12 +72,12 @@ function renderHistory() {
   $("restoreBtn").hidden = !state.removeAfter || state.history.length === 0;
 }
 
-// remove one line matching name (the first one), keeping the rest of the text as typed
-function removeEntry(name) {
-  const lines = $("items").value.split("\n");
+// text minus one line matching name (the first one), the rest kept as typed
+function withoutEntry(text, name) {
+  const lines = text.split("\n");
   const i = lines.findIndex((l) => l.trim() === name);
   if (i >= 0) lines.splice(i, 1);
-  $("items").value = lines.join("\n");
+  return lines.join("\n");
 }
 
 // ---------------------------------------------------------------- 3D (assets/js/fx3d)
@@ -283,9 +285,10 @@ async function capsule(name) {
 
 // ---------------------------------------------------------------- draw
 async function draw() {
+  if (spinning) return;
+  closeResult(); // takes the previous winner off the list, so read the list only after this
   const list = items();
-  if (spinning || list.length < 2) return;
-  closeResult();
+  if (list.length < 2) return;
   spinning = true;
   $("items").disabled = true;
   refresh();
@@ -320,7 +323,7 @@ function closeResult() {
   $("resultCta").textContent = "";
   machine?.reset();
   if (pending !== null) {
-    removeEntry(pending);
+    $("items").value = withoutEntry($("items").value, pending);
     pending = null;
     save();
   }
